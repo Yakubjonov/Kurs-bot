@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 1-bosqich
+> **Hozirgi bosqich:** 3-bosqich
 
 ---
 
@@ -55,7 +55,7 @@ Kurs-bot/
 
 ## 1-bosqich: tayyorgarlik
 
-- [ ] Telegram'da @BotFather orqali bot yaratish va token olish (foydalanuvchi o'zi qiladi)
+- [x] Telegram'da @BotFather orqali bot yaratish va token olish (foydalanuvchi o'zi qiladi)
 - [x] Python o'rnatilganini tekshirish: **3.14.4**
 - [x] Git o'rnatilganini tekshirish: **2.56.1**
 - [x] Virtual muhit (`venv`) yaratish
@@ -65,13 +65,14 @@ Kurs-bot/
 
 ## 2-bosqich: asosiy fayllar
 
-- [ ] `.gitignore` yaratish (`.env` dan OLDIN, token tasodifan Git'ga tushmasligi uchun)
-- [ ] `.env` va `.env.example` yaratish
-- [ ] `requirements.txt` yozish va kutubxonalarni o'rnatish
-- [ ] **Python 3.14 bilan moslikni tekshirish.** Biror kutubxona o'rnatilmasa:
-      sababini aniq tushuntirish va yechim taklif qilish (masalan, versiyani o'zgartirish
-      yoki Python 3.13 bilan alohida venv yaratish)
-- [ ] Commit: `Add project configuration files`
+- [x] `.gitignore` yaratish (`.env` dan OLDIN, token tasodifan Git'ga tushmasligi uchun)
+- [x] `.gitattributes` yaratish (qator oxirlari bir xil LF bo'lsin, CRLF ogohlantirishi yo'qoladi)
+- [x] `.env` (`BOT_TOKEN=` bo'sh, tokenni foydalanuvchi o'zi yozadi) va `.env.example` yaratish
+- [x] `requirements.txt` yozish va kutubxonalarni o'rnatish:
+      aiogram 3.34.0, python-dotenv 1.2.4, pytest 9.2.0
+- [x] **Python 3.14 bilan moslik:** muammo yo'q, barcha kutubxonalar uchun tayyor
+      `cp314` paketlari bor, import sinovi o'tdi
+- [x] Commit: `Add project configuration files`
 
 ## 3-bosqich: eng oddiy ishlaydigan bot
 

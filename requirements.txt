@@ -1,0 +1,6 @@
+# O'rnatish: pip install -r requirements.txt
+# Python 3.14 da sinovdan o'tgan.
+
+aiogram==3.34.0        # Telegram bot kutubxonasi (aiohttp ni ham o'rnatadi)
+python-dotenv==1.2.4   # .env faylidan sozlamalarni o'qish
+pytest==9.2.0          # testlar

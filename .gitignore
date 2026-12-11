@@ -1,0 +1,19 @@
+# Maxfiy sozlamalar (bot tokeni)
+.env
+
+# Virtual muhit
+venv/
+.venv/
+
+# Python vaqtinchalik fayllari
+__pycache__/
+*.py[cod]
+
+# Testlar keshi
+.pytest_cache/
+
+# Muharrir va tizim fayllari
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
