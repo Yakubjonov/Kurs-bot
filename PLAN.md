@@ -31,6 +31,7 @@ Kurs-bot/
 │   ├── handlers/
 │   │   ├── __init__.py
 │   │   ├── start.py       ← /start buyrug'i
+│   │   ├── help.py        ← "Yordam" tugmasi va /help
 │   │   ├── rates.py       ← "Kurslar" tugmasi
 │   │   └── converter.py   ← hisoblash
 │   ├── services/
@@ -38,6 +39,7 @@ Kurs-bot/
 │   │   └── cbu_api.py     ← cbu.uz dan kurslarni olish
 │   └── utils/
 │       ├── __init__.py
+│       ├── formatting.py  ← sonlarni chiroyli ko'rsatish (12 147,71)
 │       └── parser.py      ← foydalanuvchi yozgan summani "o'qish"
 ├── tests/
 │   ├── __init__.py
@@ -96,12 +98,19 @@ Kurs-bot/
 
 ## 5-bosqich: kurslarni olish
 
-- [ ] `bot/services/cbu_api.py`: cbu.uz dan USD, EUR va RUB kurslarini olish
-      (`Nominal` maydonini hisobga olish)
-- [ ] Avval botsiz, alohida sinab ko'rish
-- [ ] `bot/handlers/rates.py`: "Kurslar" tugmasiga ulash
-- [ ] Tekshiruv: tugma bosilganda kurslar chiqadi
-- [ ] Commit: `Add CBU exchange rates service`
+- [x] API javobini o'rganish: `Rate`, `Nominal`, `Diff` matn ko'rinishida keladi,
+      `Date` = `kun.oy.yil`
+- [x] **Topilma:** cbu.uz `curl` va PowerShell so'rovlariga javob bermaydi (User-Agent
+      sababli). aiohttp ishlaydi, bot o'zini `User-Agent: KursBot/1.0` deb tanishtiradi
+- [x] `bot/services/cbu_api.py`: cbu.uz dan USD, EUR va RUB kurslarini olish
+      (`Nominal` hisobga olinadi, `Decimal` ishlatiladi, 10 daqiqalik kesh,
+      xatoda `CbuApiError`)
+- [x] `bot/utils/formatting.py`: `format_number()`, ya'ni `12 147,71` ko'rinishi
+- [x] Avval botsiz, alohida sinab ko'rish (`python -m bot.services.cbu_api`)
+- [x] `bot/handlers/rates.py`: "Kurslar" tugmasiga ulash (sayt ishlamasa, tushunarli xabar)
+- [x] Tekshiruv: bot yangi kod bilan xatosiz ishga tushadi
+- [ ] Tekshiruv: Telegram'da tugma bosilganda kurslar chiqadi (foydalanuvchi tasdiqlaydi)
+- [x] Commit: `Add CBU exchange rates service`
 
 ## 6-bosqich: "aqlli" hisoblash
 

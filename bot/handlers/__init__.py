@@ -2,7 +2,7 @@
 
 from aiogram import Router
 
-from bot.handlers import help, start
+from bot.handlers import help, rates, start
 
 
 def get_routers() -> list[Router]:
@@ -10,4 +10,5 @@ def get_routers() -> list[Router]:
     return [
         start.router,
         help.router,
+        rates.router,
     ]
