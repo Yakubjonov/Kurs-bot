@@ -116,21 +116,28 @@ Kurs-bot/
 
 ### 6.1 Summani o'qish: `bot/utils/parser.py`
 
-- [ ] Turli son formatlarini tushunish:
+- [x] Turli son formatlarini tushunish:
       `100000`, `100 000`, `100.000`, `100,000`, `100 ming`, `100 минг`, `100 тыс`,
-      `100k`, `1 mln`, `1.5 mln`, `1,5 млн`
-- [ ] Ajratgich qoidasi: nuqta (yoki vergul) dan keyin **roppa-rosa 3 ta raqam** kelsa,
-      bu ming ajratgich (`100.000` = 100 000), aks holda kasr (`1.5` = 1,5)
-- [ ] Valyutani tanish:
+      `100k`, `1 mln`, `1.5 mln`, `1,5 млн` (qo'shimcha: `mlrd`/`млрд`, `тысяч`, `миллион`)
+- [x] Ajratgich qoidasi: nuqta (yoki vergul) dan keyin **roppa-rosa 3 ta raqam** kelsa,
+      bu ming ajratgich (`100.000` = 100 000), aks holda kasr (`1.5` = 1,5).
+      Qo'shimcha shartlar: birinchi guruh 1–3 raqam, bitta sonda bir xil ming ajratgich
+- [x] Valyutani tanish (so'z boshlanishi bo'yicha: `dollarga`, `рублей` ham tushuniladi):
   - USD: `$`, `dollar`, `usd`, `долл`
-  - EUR: `€`, `eur`, `yevro`, `евро`
+  - EUR: `€`, `eur`, `yevro`, `евро` (+ `euro`, `evro`)
   - RUB: `₽`, `rubl`, `руб`
-- [ ] Natija: summa + valyuta (yoki "valyuta noma'lum") + xato turi
+  - UZS (aniq yozilsa so'ralmaydi): `so'm`, `som`, `сум`, `сўм`, `uzs`
+- [x] Natija: `ParsedAmount(amount, currency)` yoki `ParseError(kind)`.
+      Chegaralar: 0,01 dan 1 000 000 000 000 gacha
+- ⚠️ **Eslatma:** qoida bo'yicha `1.500 mln` = 1 500 mln (1,5 mlrd).
+  Foydalanuvchi buni `📥 Siz kiritdingiz` qatorida ko'radi
 
 ### 6.2 Testlar: `tests/test_parser.py`
 
-- [ ] Yuqoridagi barcha formatlar uchun pytest testlari
-- [ ] Noto'g'ri kiritishlar uchun testlar: `abc`, `-5`, `0`, juda katta son
+- [x] Yuqoridagi barcha formatlar uchun pytest testlari
+- [x] Noto'g'ri kiritishlar uchun testlar: `abc`, `-5`, `0`, juda katta son va boshqalar
+- [x] Natija: **85 passed**
+- [x] Commit: `Add smart amount parser with tests`
 
 ### 6.3 Bot qismi: `bot/handlers/converter.py`
 
