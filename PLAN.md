@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 8-bosqich (v1.1, 4 til), 8.3
+> **Hozirgi bosqich:** 8-bosqich (v1.1, 4 til), 8.3 boshlangan (pastdagi "Keyingi sessiya uchun" ga qarang)
 
 ---
 
@@ -26,8 +26,13 @@ Kurs-bot/
 ├── venv/                  ← virtual muhit (Git'ga yuklanmaydi)
 ├── bot/
 │   ├── __init__.py
-│   ├── config.py          ← sozlamalarni .env dan o'qish
+│   ├── config.py          ← sozlamalarni .env dan o'qish (token, DB_PATH)
+│   ├── i18n.py            ← til fayllarini yuklash va tekshirish, t(lang, key)
 │   ├── keyboards.py       ← tugmalar (menyu)
+│   ├── db/
+│   │   ├── __init__.py
+│   │   ├── database.py    ← SQLite ulanishi va migratsiyalar
+│   │   └── users.py       ← foydalanuvchi tilini o'qish/saqlash (kesh bilan)
 │   ├── handlers/
 │   │   ├── __init__.py
 │   │   ├── start.py       ← /start buyrug'i
@@ -51,14 +56,20 @@ Kurs-bot/
 │   ├── test_converter.py  ← hisoblash va javob ko'rinishi
 │   ├── test_unrecognized.py ← log fayli
 │   ├── test_cbu_api.py    ← kesh, qayta urinish, eski kurslar
-│   └── test_handlers.py   ← handler'lar Telegram'siz
+│   ├── test_handlers.py   ← handler'lar Telegram'siz
+│   ├── test_locales.py    ← til fayllari bir xilligi, buzilgan fayllar
+│   ├── test_i18n_formatting.py ← son/sana/so'm har tilda
+│   ├── test_database.py   ← migratsiya, til saqlanishi
+│   └── test_config.py     ← DB_PATH
+├── locales/               ← 4 tildagi matnlar (uz_latn, uz_cyrl, ru, en).toml
+├── data/                  ← kursbot.db (Git'ga yuklanmaydi)
 ├── logs/                  ← unrecognized.log (Git'ga yuklanmaydi)
 ├── main.py                ← botni ishga tushiruvchi fayl
 ├── .env                   ← maxfiy token (Git'ga yuklanmaydi)
 ├── .env.example           ← .env namunasi
 ├── .gitignore
 ├── requirements.txt
-├── locales/               ← 4 tildagi matnlar (uz_latn, uz_cyrl, ru, en).toml
+├── CLAUDE.md              ← Claude uchun ish qoidalari va loyiha haqida qisqacha
 ├── PLAN.md                ← shu fayl
 ├── README.md              ← o'zbekcha
 ├── README.ru.md           ← ruscha
@@ -392,6 +403,19 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
   - commit: `Add SQLite storage for user language`
 - [ ] **8.3 Til tanlash:** middleware, `/start` dagi til so'rovi, `/til`, `/language`,
   "🌐 Til" tugmasi, Telegram tilidan taxmin qilish
+  - [x] `bot/i18n.py`: `guess_language(telegram_code)` (ru→ru, en→en, boshqasi→uz_latn)
+        — yozilgan, commit qilinmagan
+  - [x] `bot/db/users.py`: tilni xotirada keshlash (`_languages`), bazaga yozilgandan
+        keyin kesh yangilanadi — yozilgan, commit qilinmagan
+  - [ ] `guess_language` va kesh uchun testlar
+  - [ ] `bot/middlewares/language.py`: har xabarda `lang` va `users` ni handler'ga beradi
+        (bazada yo'q bo'lsa `guess_language`, `needs_language=True`)
+  - [ ] `bot/handlers/language.py`: til tanlash inline tugmalari (CallbackData),
+        `/start` birinchi marta til so'raydi (4 tildagi `language.prompt` birga),
+        `/til`, `/language`, "🌐" menyu tugmasi; tanlangach `language.changed`
+  - [ ] `main.py`: bazani ochish/yopish, middleware'ni ulash, `/til` va `/language`
+        buyruqlarini menyuga qo'shish
+  - [ ] `keyboards.py`: menyuga "🌐 Til" tugmasi
   - testlar: tanlangan til bazaga yoziladi va keyingi xabarda ishlatiladi
   - commit: `Add language selection`
 - [ ] **8.4 Barcha handler'lar tarjimada:** start, help, rates, converter, fallback,
@@ -405,3 +429,26 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
 - [ ] **8.6 Yakunlash:** README (3 tilda) "4 tilda ishlaydi" bo'limi, Telegram'da
   to'liq tekshiruv, GitHub'ga yuklash
   - commit: `Document multilingual support`
+
+---
+
+## Keyingi sessiya uchun (2026-12-11 holati)
+
+**Tugadi:** 1–7-bosqichlar (v1.0, GitHub'da), 8.1 (tarjima tizimi), 8.2 (baza).
+Oxirgi commit'lar: `331a708` 8.1, `ad7589e` kirill tuzatishlari, `97f9c04` 8.2.
+Testlar: **256 passed**. GitHub'ga v1.0 dan keyin hech narsa yuklanmagan (8.6 da yuklanadi).
+
+**Keyingi qadam:** 8.3 ni davom ettirish (yuqoridagi `[ ]` bandlar).
+Ishchi papkada commit qilinmagan 2 ta o'zgarish bor: `bot/i18n.py` (`guess_language`)
+va `bot/db/users.py` (kesh). Testlar ular bilan o'tadi; 8.3 commit'iga kiradi.
+
+**Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
+- `[format] months` = `январь февраль ... декабрь` (`ь` bilan) — 101-qator;
+- `convert.examples` da `1000 рубль` — 58-qator;
+- parser: `1000 рубль` va `1000 рубл` → RUB; `100 рубль неча сўм` → RUB→UZS;
+  `50 минг неча рубль` → 50 000 so'm → RUB; `test_parser.py` da ikkala test bor (o'tadi).
+
+**Ochiq masalalar:**
+- `1.500 mln` qoida bo'yicha 1,5 milliard deb o'qiladi (nuqta + 3 raqam = ming ajratgich).
+  Foydalanuvchiga aytilgan, javob yo'q — hozircha shunday qoldirilgan.
+- README uchun skrinshotlar (ixtiyoriy): foydalanuvchi `docs/` ga qo'yadi.
