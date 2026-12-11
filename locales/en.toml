@@ -1,0 +1,101 @@
+# English. Keys must match uz_latn.toml.
+
+[language]
+name = "🇬🇧 English"
+prompt = "🌐 Choose a language"
+changed = "✅ Language set: {name}"
+
+[commands]
+start = "Start the bot"
+help = "Help"
+language = "Change language"
+
+[menu]
+rates = "💵 Rates"
+convert = "🔄 Convert"
+help = "ℹ️ Help"
+language = "🌐 Language"
+placeholder = "Type an amount, e.g. 100 000 or 50 $"
+
+[start]
+greeting = """Hello, {name}! 👋
+
+I show the official exchange rates of the Central Bank of Uzbekistan.
+
+What I can do:
+💵 Show USD, EUR and RUB rates
+🔄 Convert UZS to other currencies and back
+
+Choose a button below 👇"""
+
+[help]
+text = """<b>ℹ️ Help</b>
+
+<b>{rates}</b> — today's Central Bank rates for USD, EUR and RUB.
+
+<b>{convert}</b> — convert an amount. Just type it:
+• <code>100 000</code> — UZS to dollars, euros and roubles
+• <code>100 $</code> or <code>50 euro</code> — a currency to UZS
+• <code>how much is 100k UZS in dollars</code> — into the currency you need
+
+<b>{language}</b> — change the language (/language)
+
+Source: Central Bank of the Republic of Uzbekistan (cbu.uz)."""
+
+[rates]
+title = "<b>💱 Central Bank rates</b>"
+date = "📅 {date}"
+line = "{flag} 1 {code} = <b>{rate}</b> {uzs}  <i>({diff})</i>"
+unchanged = "unchanged"
+source = "<i>Source: cbu.uz</i>"
+
+[convert]
+intro = """🔄 <b>Convert</b>
+
+Type an amount and I will convert it."""
+examples = """✍️ <b>For example:</b>
+• <code>100 000</code>, <code>250k</code>, <code>1.5 million</code> — UZS to other currencies
+• <code>100 $</code>, <code>50 euro</code>, <code>1000 rub</code> — a currency to UZS
+• <code>100k UZS in dollars</code>, <code>100 dollars in euros</code>"""
+entered = "📥 You entered: {text}"
+no_currency = "(no currency given)"
+which = "🤔 Which one did you mean?"
+others = "In other currencies:"
+rate_line = "1 {code} = {rate} {uzs}"
+rates_date = "Central Bank rate, {date}"
+
+[convert.errors]
+no_number = "No amount found in the message."
+many_numbers = "Several numbers were given. Please type one amount."
+bad_number = "Could not read the number. A thousands separator must be followed by exactly 3 digits: <code>100,000</code>, <code>1 000 000</code>."
+unknown_word = "I did not understand the word “{word}”."
+many_currencies = "Too many currencies. For example: <code>100 dollars in UZS</code>."
+many_multipliers = "Use only one of “k”, “thousand”, “million”."
+negative = "The amount cannot be negative."
+zero = "The amount must be greater than 0."
+too_small = "The amount is too small. Minimum: {min}."
+too_large = "The amount is too large. Maximum: {max}."
+
+[common]
+rates_unavailable = """😔 Could not get rates from the Central Bank website.
+Please try again a bit later."""
+old_button = "This button is outdated. Please type the amount again."
+unexpected_error = "⚠️ Something went wrong. Please try again a bit later."
+
+[fallback]
+unknown_command = "🤷 There is no such command. Help: /help"
+not_text = """I only understand text 🙂
+Type an amount, for example: <code>100 000</code> or <code>50 $</code>"""
+
+[currency]
+UZS = "UZS"
+USD = "$"
+EUR = "€"
+RUB = "₽"
+
+[format]
+# Numbers: 12,147.71
+thousands = ","
+decimal = "."
+date = "{month_name} {day}, {year}"
+months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"

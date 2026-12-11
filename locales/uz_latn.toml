@@ -1,0 +1,104 @@
+# O'zbekcha (lotin). Asosiy til fayli: boshqa tillarda ham aynan shu kalitlar bo'lishi kerak.
+# {nom} ko'rinishidagi so'zlar o'zgaruvchi: kod ularning o'rniga qiymat qo'yadi.
+# Matnda HTML ishlatiladi: <b>qalin</b>, <i>qiya</i>, <code>kod</code>.
+
+[language]
+name = "🇺🇿 O'zbekcha"
+prompt = "🌐 Tilni tanlang"
+changed = "✅ Til tanlandi: {name}"
+
+[commands]
+start = "Botni ishga tushirish"
+help = "Yordam"
+language = "Tilni o'zgartirish"
+
+[menu]
+rates = "💵 Kurslar"
+convert = "🔄 Hisoblash"
+help = "ℹ️ Yordam"
+language = "🌐 Til"
+placeholder = "Summa yozing, masalan: 100 000 yoki 50 $"
+
+[start]
+greeting = """Assalomu alaykum, {name}! 👋
+
+Men O'zbekiston Markaziy banki kurslarini ko'rsatuvchi botman.
+
+Men nimalar qila olaman:
+💵 USD, EUR va RUB kurslarini ko'rsataman
+🔄 So'mni valyutaga va valyutani so'mga hisoblayman
+
+Quyidagi tugmalardan birini tanlang 👇"""
+
+[help]
+text = """<b>ℹ️ Yordam</b>
+
+<b>{rates}</b> — Markaziy bankning bugungi USD, EUR va RUB kurslari.
+
+<b>{convert}</b> — summani hisoblash. Shunchaki summani yozing:
+• <code>100 000</code> — so'mni dollar, yevro va rublga
+• <code>100 $</code> yoki <code>50 евро</code> — valyutani so'mga
+• <code>100 ming necha dollar</code> — kerakli valyutada
+
+<b>{language}</b> — tilni o'zgartirish (/til)
+
+Kurslar manbai: O'zbekiston Respublikasi Markaziy banki (cbu.uz)."""
+
+[rates]
+title = "<b>💱 Markaziy bank kurslari</b>"
+date = "📅 {date}"
+line = "{flag} 1 {code} = <b>{rate}</b> {uzs}  <i>({diff})</i>"
+unchanged = "o'zgarishsiz"
+source = "<i>Manba: cbu.uz</i>"
+
+[convert]
+intro = """🔄 <b>Hisoblash</b>
+
+Summani yozing, men uni hisoblab beraman."""
+examples = """✍️ <b>Masalan:</b>
+• <code>100 000</code>, <code>250 ming</code>, <code>1,5 mln</code> — so'mni valyutaga
+• <code>100 $</code>, <code>50 евро</code>, <code>1000 руб</code> — valyutani so'mga
+• <code>100 ming necha dollar</code>, <code>100 dollar necha evro</code>"""
+entered = "📥 Siz kiritdingiz: {text}"
+no_currency = "(valyuta yozilmagan)"
+which = "🤔 Qaysi birini nazarda tutdingiz?"
+others = "Boshqa valyutalarda:"
+rate_line = "1 {code} = {rate} {uzs}"
+rates_date = "Markaziy bank kursi, {date}"
+
+[convert.errors]
+no_number = "Xabarda summa topilmadi."
+many_numbers = "Bir nechta son yozilgan. Bitta summa yozing."
+bad_number = "Sonni tushunmadim. Ming ajratgichdan keyin roppa-rosa 3 ta raqam bo'ladi: <code>100.000</code>, <code>1 000 000</code>."
+unknown_word = "«{word}» so'zini tushunmadim."
+many_currencies = "Valyutalar juda ko'p. Masalan: <code>100 dollar necha so'm</code>."
+many_multipliers = "«ming», «mln» kabi so'zlardan faqat bittasini yozing."
+negative = "Summa manfiy bo'lishi mumkin emas."
+zero = "Summa 0 dan katta bo'lishi kerak."
+too_small = "Summa juda kichik. Eng kami: {min}."
+too_large = "Summa juda katta. Eng ko'pi: {max}."
+
+[common]
+rates_unavailable = """😔 Markaziy bank saytidan kurslarni olib bo'lmadi.
+Birozdan keyin qayta urinib ko'ring."""
+old_button = "Bu tugma eskirgan. Summani qaytadan yozing."
+unexpected_error = "⚠️ Kutilmagan xato yuz berdi. Birozdan keyin qayta urinib ko'ring."
+
+[fallback]
+unknown_command = "🤷 Bunday buyruq yo'q. Yordam uchun: /help"
+not_text = """Men faqat matnni tushunaman 🙂
+Summani yozing, masalan: <code>100 000</code> yoki <code>50 $</code>"""
+
+[currency]
+UZS = "so'm"
+USD = "$"
+EUR = "€"
+RUB = "₽"
+
+[format]
+# Sonlar: 12 147,71
+thousands = " "
+decimal = ","
+# Sana: {day}, {month}, {year}, {month_name} (pastdagi ro'yxatdan)
+date = "{day:02}.{month:02}.{year}"
+months = "yanvar fevral mart aprel may iyun iyul avgust sentabr oktabr noyabr dekabr"

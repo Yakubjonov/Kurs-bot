@@ -1,25 +1,33 @@
-"""Sonlarni va valyutalarni foydalanuvchiga chiroyli ko'rsatish."""
+"""Sonlar, sanalar va valyutalarni foydalanuvchi tilida ko'rsatish."""
 
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from bot.i18n import DEFAULT_LANGUAGE, t
+
+# Eski nomlar: handler'lar tarjimaga o'tgach (8.4) olib tashlanadi
 CURRENCY_SIGNS = {"UZS": "so'm", "USD": "$", "EUR": "€", "RUB": "₽"}
 CURRENCY_FLAGS = {"UZS": "🇺🇿", "USD": "🇺🇸", "EUR": "🇪🇺", "RUB": "🇷🇺"}
 
 
-def format_number(value: Decimal, decimals: int = 2) -> str:
-    """Sonni o'zbekcha ko'rinishga keltiradi.
+def format_number(value: Decimal, decimals: int = 2, lang: str = DEFAULT_LANGUAGE) -> str:
+    """Sonni til qoidasi bo'yicha ko'rsatadi.
 
-    Minglar bo'sh joy bilan, kasr qismi vergul bilan ajratiladi:
-        format_number(Decimal("12147.71"))  -> "12 147,71"
-        format_number(Decimal("1500"), 0)   -> "1 500"
+        format_number(Decimal("12147.71"))             -> "12 147,71"
+        format_number(Decimal("12147.71"), lang="en")  -> "12,147.71"
+        format_number(Decimal("1500"), 0)              -> "1 500"
     """
     step = Decimal(1).scaleb(-decimals)  # decimals=2 bo'lsa: 0.01
     rounded = value.quantize(step, rounding=ROUND_HALF_UP)
-    text = f"{rounded:,.{decimals}f}"  # "12,147.71"
-    return text.replace(",", " ").replace(".", ",")
+    text = f"{rounded:,.{decimals}f}"  # Python ko'rinishi: "12,147.71"
+    return (
+        text.replace(",", "\0")  # vaqtincha belgi: ikki almashtirish to'qnashmasin
+        .replace(".", t(lang, "format.decimal"))
+        .replace("\0", t(lang, "format.thousands"))
+    )
 
 
-def format_amount(value: Decimal) -> str:
+def format_amount(value: Decimal, lang: str = DEFAULT_LANGUAGE) -> str:
     """Summani ko'rsatadi: butun bo'lsa kasrsiz, aks holda 2 xona bilan.
 
         format_amount(Decimal("100000"))  -> "100 000"
@@ -27,5 +35,23 @@ def format_amount(value: Decimal) -> str:
     """
     rounded = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if rounded == rounded.to_integral_value():
-        return format_number(rounded, 0)
-    return format_number(rounded, 2)
+        return format_number(rounded, 0, lang)
+    return format_number(rounded, 2, lang)
+
+
+def format_date(day: date, lang: str = DEFAULT_LANGUAGE) -> str:
+    """Sanani til qoidasi bo'yicha ko'rsatadi: "11.12.2026" yoki "Dec 11, 2026"."""
+    month_names = t(lang, "format.months").split()
+    return t(
+        lang,
+        "format.date",
+        day=day.day,
+        month=day.month,
+        year=day.year,
+        month_name=month_names[day.month - 1],
+    )
+
+
+def currency_sign(code: str, lang: str = DEFAULT_LANGUAGE) -> str:
+    """Valyuta belgisi: "UZS" -> "so'm" / "сўм" / "сум" / "UZS"; "USD" -> "$"."""
+    return t(lang, f"currency.{code}")

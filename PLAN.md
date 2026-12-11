@@ -58,6 +58,7 @@ Kurs-bot/
 ├── .env.example           ← .env namunasi
 ├── .gitignore
 ├── requirements.txt
+├── locales/               ← 4 tildagi matnlar (uz_latn, uz_cyrl, ru, en).toml
 ├── PLAN.md                ← shu fayl
 ├── README.md              ← o'zbekcha
 ├── README.ru.md           ← ruscha
@@ -366,10 +367,15 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
 
 ### Qadamlar
 
-- [ ] **8.1 Tarjima tizimi:** `bot/i18n.py`, 4 ta til fayli, raqam/sana formatlash
+- [x] **8.1 Tarjima tizimi:** `bot/i18n.py`, 4 ta til fayli, raqam/sana formatlash
   - testlar: 4 faylda bir xil kalitlar, har kalitda bir xil `{o'zgaruvchilar}`,
     bo'sh matn yo'q, menyu tugmalari takrorlanmaydi; har tilda formatlash
+  - qo'shimcha: buzilgan fayllar (kalit/o'zgaruvchi/TOML/fayl yo'q) aniqlanishi testi;
+    `uz_cyrl` da ruscha `ы`/`щ` yo'qligi testi
+  - `[format]` bo'limi: o'zgaruvchilar tillarda har xil, `" "` qiymati ruxsat etilgan
+  - handler'lar hali eski matnlarda (8.4 da o'tadi); **242 passed**
   - commit: `Add locale files and translation helper`
+  - [ ] foydalanuvchi `uz_cyrl.toml` imlosini tekshiradi
 - [ ] **8.2 Baza:** `bot/db/`, migratsiyalar, `users` jadvali, `aiosqlite`
   (Python 3.14 bilan moslik tekshiriladi), `data/` → `.gitignore`
   - testlar: til saqlanadi, bazani yopib qayta ochganda ham saqlanib qoladi
