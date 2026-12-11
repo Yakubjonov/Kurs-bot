@@ -7,13 +7,11 @@ from aiogram.types import Message
 
 from bot.keyboards import BTN_RATES
 from bot.services.cbu_api import CbuApiError, Rate, fetch_rates
-from bot.utils.formatting import format_number
+from bot.utils.formatting import CURRENCY_FLAGS, format_number
 
 logger = logging.getLogger(__name__)
 
 router = Router(name="rates")
-
-FLAGS = {"USD": "🇺🇸", "EUR": "🇪🇺", "RUB": "🇷🇺"}
 
 
 def _format_diff(rate: Rate) -> str:
@@ -35,7 +33,7 @@ def format_rates(rates: dict[str, Rate]) -> str:
         "",
     ]
     for rate in rates.values():
-        flag = FLAGS.get(rate.code, "💱")
+        flag = CURRENCY_FLAGS.get(rate.code, "💱")
         lines.append(
             f"{flag} 1 {rate.code} = <b>{format_number(rate.per_unit)}</b> so'm  "
             f"<i>({_format_diff(rate)})</i>"

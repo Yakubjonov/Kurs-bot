@@ -43,7 +43,8 @@ Kurs-bot/
 │       └── parser.py      ← foydalanuvchi yozgan summani "o'qish"
 ├── tests/
 │   ├── __init__.py
-│   └── test_parser.py     ← parser.py uchun pytest testlari
+│   ├── test_parser.py     ← parser.py uchun pytest testlari
+│   └── test_formatting.py ← formatting.py uchun testlar
 ├── main.py                ← botni ishga tushiruvchi fayl
 ├── .env                   ← maxfiy token (Git'ga yuklanmaydi)
 ├── .env.example           ← .env namunasi
@@ -141,16 +142,22 @@ Kurs-bot/
 
 ### 6.3 Bot qismi: `bot/handlers/converter.py`
 
-- [ ] **To'g'ri hisoblash:** valyuta yozilmasa, so'm deb olinadi va USD, EUR, RUB ga hisoblanadi
-- [ ] **Teskari hisoblash:** valyuta yozilsa (`100 $`, `50 евро`), so'mga hisoblanadi
-- [ ] **Noaniq holat:** valyuta yozilmagan va son 1000 dan kichik bo'lsa, inline tugmalar
+- [x] **To'g'ri hisoblash:** valyuta yozilmasa, so'm deb olinadi va USD, EUR, RUB ga hisoblanadi
+- [x] **Teskari hisoblash:** valyuta yozilsa (`100 $`, `50 евро`), so'mga hisoblanadi
+- [x] **Noaniq holat:** valyuta yozilmagan va son 1000 dan kichik bo'lsa, inline tugmalar
       bilan so'raladi: "100 000 so'm" · "100 $" · "100 €" · "100 so'm"
-- [ ] Javobda doim `📥 Siz kiritdingiz: ...` qatori bo'ladi (bot summani qanday tushunganini
+      (tanlangach, savol xabari natija bilan almashtiriladi)
+- [x] Javobda doim `📥 Siz kiritdingiz: ...` qatori bo'ladi (bot summani qanday tushunganini
       foydalanuvchi ko'radi)
-- [ ] Noto'g'ri kiritishda (`abc`, `-5`, `0`, juda katta son) to'g'ri yozish namunalari ko'rsatiladi
-- [ ] Natija chiroyli formatlanadi (`1 250 000 so'm`)
-- [ ] Tekshiruv: `pytest` o'tadi va Telegram'da turli qiymatlar sinab ko'riladi
-- [ ] Commit: `Add smart amount parser with tests` va `Add currency converter handler`
+- [x] Noto'g'ri kiritishda (`abc`, `-5`, `0`, juda katta son) xato sababi va to'g'ri yozish
+      namunalari ko'rsatiladi
+- [x] Natija chiroyli formatlanadi (`1 250 000 so'm`; 1 dan kichik natija 4 xona: `0,0008 $`)
+- [x] `bot/utils/formatting.py`: `format_amount()`, `CURRENCY_SIGNS`, `CURRENCY_FLAGS`;
+      `tests/test_formatting.py`
+- [x] Tekshiruv: `pytest` o'tadi (**96 passed**), javoblar Telegram'siz sinab ko'rildi,
+      bot xatosiz ishga tushadi
+- [ ] Tekshiruv: Telegram'da turli qiymatlar va inline tugmalar (foydalanuvchi tasdiqlaydi)
+- [x] Commit: `Add smart amount parser with tests` va `Add currency converter handler`
 
 ## 7-bosqich: yakunlash
 

@@ -2,13 +2,18 @@
 
 from aiogram import Router
 
-from bot.handlers import help, rates, start
+from bot.handlers import converter, help, rates, start
 
 
 def get_routers() -> list[Router]:
-    """Botga ulanadigan router'lar ro'yxati (tartibi muhim)."""
+    """Botga ulanadigan router'lar ro'yxati (tartibi muhim).
+
+    converter har qanday matnni summa deb o'qiydi, shuning uchun u ENG OXIRIDA:
+    aks holda "💵 Kurslar" kabi tugma matnlari ham unga tushib qolardi.
+    """
     return [
         start.router,
         help.router,
         rates.router,
+        converter.router,
     ]
