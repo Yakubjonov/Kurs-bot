@@ -30,7 +30,8 @@ UZS, USD, EUR, RUB = "UZS", "USD", "EUR", "RUB"
 MIN_AMOUNT = Decimal("0.01")
 MAX_AMOUNT = Decimal(10) ** 12  # 1 000 000 000 000
 
-# Imlo xatosini qidirish sozlamalari (tanlov sababi: PLAN.md, 6.4-bo'lim).
+# Imlo xatosini qidirish sozlamalari (tanlov sababi: docs/PLAN.md, 6-bosqich va 8.5;
+# README'ning "Summa qanday o'qiladi" bo'limi).
 # fuzz.ratio 0..100 ball beradi; shu balldan past o'xshashlik hisobga olinmaydi.
 FUZZY_THRESHOLD = 80
 FUZZY_MIN_INPUT = 3  # bundan qisqa so'zlarda imlo xatosi qidirilmaydi

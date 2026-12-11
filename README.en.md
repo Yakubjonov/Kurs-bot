@@ -1,10 +1,40 @@
-# 💱 Kurs-bot
+<p align="center">
+  <img src="docs/avatar.png" alt="Kurs-bot logo" width="120">
+</p>
 
-[O'zbekcha](README.md) · [Русский](README.ru.md) · **English**
+<h1 align="center">💱 Kurs-bot</h1>
+
+<p align="center">
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14"></a>
+  <a href="https://docs.aiogram.dev/"><img src="https://img.shields.io/badge/aiogram-3.34-2CA5E0?logo=telegram&logoColor=white" alt="aiogram 3.34"></a>
+  <img src="https://img.shields.io/badge/tests-410%20passed-brightgreen?logo=pytest&logoColor=white" alt="410 tests">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">O'zbekcha</a> · <a href="README.ru.md">Русский</a> · <b>English</b>
+</p>
 
 A Telegram bot that shows the official exchange rates of the Central Bank of Uzbekistan
 (cbu.uz) and converts amounts. The bot speaks **4 languages**: Uzbek (Latin and Cyrillic),
 Russian and English.
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/language.jpg" alt="Language choice" width="250"><br>
+      <sub><b>Language choice</b>: the first <code>/start</code> asks in all 4 languages</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/rates.jpg" alt="Rates" width="250"><br>
+      <sub><b>Rates</b>: today's Central Bank rates</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/convert.jpg" alt="Convert" width="250"><br>
+      <sub><b>Convert</b>: <code>100k</code> → dollars, euros, roubles</sub>
+    </td>
+  </tr>
+</table>
 
 The bot understands amounts the way people actually type them: `100 thousand in dollars`,
 `how much is 100 dollars in som`, `100 ming necha dollar`, `1,5 млн сколько евро`.
@@ -119,7 +149,9 @@ Kurs-bot/
 │       ├── formatting.py    # numbers, dates and the som sign per language
 │       └── unrecognized.py  # log of unrecognized messages
 ├── data/                    # kursbot.db (created automatically, not in Git)
-└── tests/                   # pytest tests
+├── docs/                    # work plan (PLAN.md), logo and screenshots
+├── tests/                   # pytest tests
+└── LICENSE                  # MIT
 ```
 
 `handlers/` deals only with Telegram. The core logic (`parser.py`, `cbu_api.py`,
@@ -237,3 +269,8 @@ asked one.
 
 Rates: [Central Bank of the Republic of Uzbekistan](https://cbu.uz/en/arkhiv-kursov-valyut/),
 public JSON API.
+
+## License
+
+[MIT](LICENSE) © 2026 Yakubjonov. Free to use, modify and distribute, as long as the license
+notice is kept.

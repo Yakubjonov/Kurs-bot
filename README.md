@@ -1,9 +1,39 @@
-# 💱 Kurs-bot
+<p align="center">
+  <img src="docs/avatar.png" alt="Kurs-bot logotipi" width="120">
+</p>
 
-**O'zbekcha** · [Русский](README.ru.md) · [English](README.en.md)
+<h1 align="center">💱 Kurs-bot</h1>
+
+<p align="center">
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14"></a>
+  <a href="https://docs.aiogram.dev/"><img src="https://img.shields.io/badge/aiogram-3.34-2CA5E0?logo=telegram&logoColor=white" alt="aiogram 3.34"></a>
+  <img src="https://img.shields.io/badge/tests-410%20passed-brightgreen?logo=pytest&logoColor=white" alt="410 ta test">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT litsenziyasi"></a>
+</p>
+
+<p align="center">
+  <b>O'zbekcha</b> · <a href="README.ru.md">Русский</a> · <a href="README.en.md">English</a>
+</p>
 
 O'zbekiston Markaziy banki (cbu.uz) kurslarini ko'rsatuvchi va summalarni hisoblovchi Telegram bot.
 Bot **4 tilda** ishlaydi: o'zbekcha (lotin va kirill), ruscha va inglizcha.
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/language.jpg" alt="Til tanlash" width="250"><br>
+      <sub><b>Til tanlash</b>: birinchi <code>/start</code> da 4 tilda so'raladi</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/rates.jpg" alt="Kurslar" width="250"><br>
+      <sub><b>Kurslar</b>: Markaziy bankning bugungi kursi (English)</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/convert.jpg" alt="Hisoblash" width="250"><br>
+      <sub><b>Hisoblash</b>: <code>100k</code> → dollar, yevro, rubl</sub>
+    </td>
+  </tr>
+</table>
 
 Bot odam yozganidek yozilgan summani tushunadi: `100 ming necha dollar`, `100 минг неча доллар`,
 `1,5 млн сколько евро`, `100 thousand in dollars`. Imlo xatolari ham tushuniladi.
@@ -124,7 +154,9 @@ Kurs-bot/
 │       ├── formatting.py    # son, sana va so'm belgisi tilga mos
 │       └── unrecognized.py  # tushunilmagan xabarlar logi
 ├── data/                    # kursbot.db (avtomatik yaratiladi, Git'ga yuklanmaydi)
-└── tests/                   # pytest testlari
+├── docs/                    # ish rejasi (PLAN.md), logotip va skrinshotlar
+├── tests/                   # pytest testlari
+└── LICENSE                  # MIT
 ```
 
 `handlers/` faqat Telegram bilan ishlaydi. Asosiy mantiq (`parser.py`, `cbu_api.py`,
@@ -242,3 +274,8 @@ valyuta so'ralgan valyuta hisoblanadi: `100 dollar necha so'm` → dollardan so'
 
 Kurslar: [O'zbekiston Respublikasi Markaziy banki](https://cbu.uz/uz/arkhiv-kursov-valyut/),
 ochiq JSON API.
+
+## Litsenziya
+
+[MIT](LICENSE) © 2026 Yakubjonov. Kodni erkin ishlatish, o'zgartirish va tarqatish mumkin,
+faqat litsenziya matni saqlanib qolishi kerak.

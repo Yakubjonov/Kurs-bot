@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** v1.1 tugadi (8-bosqich, 4 til), GitHub'ga yuklangan
+> **Hozirgi bosqich:** 9-bosqich tugadi, repozitoriya yakunlangan va GitHub'da
 
 ---
 
@@ -77,7 +77,11 @@ Kurs-bot/
 ├── .gitignore
 ├── requirements.txt
 ├── CLAUDE.md              ← Claude uchun ish qoidalari va loyiha haqida qisqacha
-├── PLAN.md                ← shu fayl
+├── LICENSE                ← MIT litsenziyasi
+├── docs/
+│   ├── PLAN.md            ← shu fayl
+│   ├── avatar.png         ← logotip (README tepasida)
+│   └── language.jpg, rates.jpg, convert.jpg ← README skrinshotlari
 ├── README.md              ← o'zbekcha
 ├── README.ru.md           ← ruscha
 └── README.en.md           ← inglizcha
@@ -466,6 +470,24 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
     87,5 emas, 80 ekani aniqlanib tuzatildi
   - GitHub'ga yuklashdan oldin: `.env`, `data/`, `logs/` Git'da va tarixda yo'q
   - commit: `Document multilingual support`
+
+---
+
+## 9-bosqich: repozitoriyani yakunlash
+
+- [x] `docs/` ga skrinshotlar: `language.jpg`, `rates.jpg`, `convert.jpg` (foydalanuvchi
+      bergan `123456/12345/1234.jpg` mazmuniga qarab qayta nomlandi), `avatar.png`
+- [x] uchala README: tepada logotip, badge'lar (Python 3.14, aiogram 3.34, 410 test, MIT),
+      birinchi abzatsdan keyin 3 ta skrinshot yonma-yon (HTML jadval) izoh bilan
+- [x] `LICENSE` (MIT, Yakubjonov, 2026), README'larda "Litsenziya" bo'limi
+- [x] `PLAN.md` → `docs/PLAN.md` (`git mv`, tarix saqlanadi); `CLAUDE.md`, `parser.py`
+      dagi havolalar yangilandi
+- [x] rasmlarda EXIF (telefon modeli, sana, GPS) yo'q
+- [x] foydalanuvchi skrinshotlarni tekshirdi: hammasi joyida (salomdagi ism qoldirildi)
+- [x] commit: `Add screenshots, logo, badges and MIT license`, GitHub'ga yuklash
+
+Eslatma: testlar soni badge'i qo'lda yozilgan (CI yo'q); testlar soni o'zgarsa,
+uchala README'da yangilash kerak.
 
 ---
 

@@ -1,10 +1,40 @@
-# 💱 Kurs-bot
+<p align="center">
+  <img src="docs/avatar.png" alt="Логотип Kurs-bot" width="120">
+</p>
 
-[O'zbekcha](README.md) · **Русский** · [English](README.en.md)
+<h1 align="center">💱 Kurs-bot</h1>
+
+<p align="center">
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14"></a>
+  <a href="https://docs.aiogram.dev/"><img src="https://img.shields.io/badge/aiogram-3.34-2CA5E0?logo=telegram&logoColor=white" alt="aiogram 3.34"></a>
+  <img src="https://img.shields.io/badge/tests-410%20passed-brightgreen?logo=pytest&logoColor=white" alt="410 тестов">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="Лицензия MIT"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">O'zbekcha</a> · <b>Русский</b> · <a href="README.en.md">English</a>
+</p>
 
 Telegram-бот, который показывает официальные курсы Центрального банка Узбекистана (cbu.uz)
 и пересчитывает суммы. Бот работает **на 4 языках**: узбекский (латиница и кириллица),
 русский и английский.
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/language.jpg" alt="Выбор языка" width="250"><br>
+      <sub><b>Выбор языка</b>: при первом <code>/start</code> бот спрашивает на 4 языках</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/rates.jpg" alt="Курсы" width="250"><br>
+      <sub><b>Курсы</b>: сегодняшний курс Центрального банка (English)</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <img src="docs/convert.jpg" alt="Расчёт" width="250"><br>
+      <sub><b>Расчёт</b>: <code>100k</code> → доллары, евро, рубли</sub>
+    </td>
+  </tr>
+</table>
 
 Бот понимает суммы так, как их пишут люди: `100 тыс сколько долларов`, `1,5 млн в евро`,
 `100 ming necha dollar`, `100 thousand in dollars`. Понимает и опечатки.
@@ -116,7 +146,9 @@ Kurs-bot/
 │       ├── formatting.py    # число, дата и знак сума по языку
 │       └── unrecognized.py  # журнал нераспознанных сообщений
 ├── data/                    # kursbot.db (создаётся автоматически, не попадает в Git)
-└── tests/                   # тесты pytest
+├── docs/                    # план работы (PLAN.md), логотип и скриншоты
+├── tests/                   # тесты pytest
+└── LICENSE                  # MIT
 ```
 
 `handlers/` отвечает только за работу с Telegram. Основная логика (`parser.py`, `cbu_api.py`,
@@ -234,3 +266,8 @@ pytest
 
 Курсы: [Центральный банк Республики Узбекистан](https://cbu.uz/ru/arkhiv-kursov-valyut/),
 открытый JSON API.
+
+## Лицензия
+
+[MIT](LICENSE) © 2026 Yakubjonov. Код можно свободно использовать, изменять и распространять
+при условии сохранения текста лицензии.

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Bu fayl Claude Code uchun: har sessiya boshida o'qiladi. Batafsil reja va holat: `PLAN.md`.
+Bu fayl Claude Code uchun: har sessiya boshida o'qiladi. Batafsil reja va holat: [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Ish qoidalari
 
@@ -11,7 +11,7 @@ Bu fayl Claude Code uchun: har sessiya boshida o'qiladi. Batafsil reja va holat:
 3. **Oldin tushuntir, keyin qil:** har bir buyruqni ishga tushirishdan va har bir faylni
    yaratish/o'zgartirishdan oldin u nima qilishini oddiy tilda ayt.
 4. **Bosqichma-bosqich:** har bir bosqich (8-bosqichda har bir 8.x qism) oxirida:
-   - `PLAN.md` da bajarilganini `[x]` bilan belgila;
+   - `docs/PLAN.md` da bajarilganini `[x]` bilan belgila;
    - git commit qil;
    - nima qilinganini va qaysi yangi tushunchalar ishlatilganini qisqa tushuntir;
    - **to'xta** va "davom etamizmi?" deb so'ra. Ruxsatsiz keyingi bosqichga o'tma.
@@ -41,13 +41,16 @@ Pul hisoblari `Decimal` bilan. Tillar: `uz_latn`, `uz_cyrl`, `ru`, `en`.
 main.py                 botni ishga tushiradi
 bot/config.py           .env dan sozlamalar (BOT_TOKEN, DB_PATH)
 bot/i18n.py             til fayllarini yuklash/tekshirish, t(lang, key)
+bot/filters.py          MenuButton: menyu tugmasini 4 tilda tanish
 bot/keyboards.py        menyu va inline tugmalar
-bot/handlers/           start, help, rates, converter, fallback, errors
+bot/middlewares/        language.py: har xabarda foydalanuvchi tili
+bot/handlers/           start, language, help, rates, converter, fallback, errors
 bot/services/cbu_api.py kurslarni olish (kesh, qayta urinish)
 bot/db/                 SQLite: database.py (migratsiyalar), users.py (til)
 bot/utils/              parser.py (summani o'qish), formatting.py, unrecognized.py
 locales/                4 tildagi matnlar (.toml)
 tests/                  pytest testlari
+docs/                   PLAN.md (reja va holat), README rasmlari
 data/  logs/            baza va loglar (Git'ga yuklanmaydi)
 ```
 
