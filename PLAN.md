@@ -1,0 +1,135 @@
+# Kurs-bot: ish rejasi
+
+O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3).
+Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
+
+> **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
+> **Hozirgi bosqich:** 1-bosqich
+
+---
+
+## Ish qoidalari
+
+1. Har bir bosqich tugaganda shu faylda `[x]` bilan belgilanadi.
+2. Har bir bosqich oxirida ingliz tilidagi mazmunli xabar bilan git commit qilinadi
+   (masalan: `Add /start command handler`).
+3. Har bir buyruq ishga tushirilishidan va har bir fayl yaratilishidan oldin
+   u nima qilishi oddiy tilda tushuntiriladi.
+4. Bitta bosqich tugagach, ish to'xtatiladi va "davom etamizmi?" deb so'raladi.
+
+---
+
+## Loyiha tuzilmasi
+
+```
+Kurs-bot/
+├── venv/                  ← virtual muhit (Git'ga yuklanmaydi)
+├── bot/
+│   ├── __init__.py
+│   ├── config.py          ← sozlamalarni .env dan o'qish
+│   ├── keyboards.py       ← tugmalar (menyu)
+│   ├── handlers/
+│   │   ├── __init__.py
+│   │   ├── start.py       ← /start buyrug'i
+│   │   ├── rates.py       ← "Kurslar" tugmasi
+│   │   └── converter.py   ← hisoblash
+│   ├── services/
+│   │   ├── __init__.py
+│   │   └── cbu_api.py     ← cbu.uz dan kurslarni olish
+│   └── utils/
+│       ├── __init__.py
+│       └── parser.py      ← foydalanuvchi yozgan summani "o'qish"
+├── tests/
+│   ├── __init__.py
+│   └── test_parser.py     ← parser.py uchun pytest testlari
+├── main.py                ← botni ishga tushiruvchi fayl
+├── .env                   ← maxfiy token (Git'ga yuklanmaydi)
+├── .env.example           ← .env namunasi
+├── .gitignore
+├── requirements.txt
+├── PLAN.md                ← shu fayl
+└── README.md
+```
+
+---
+
+## 1-bosqich: tayyorgarlik
+
+- [ ] Telegram'da @BotFather orqali bot yaratish va token olish (foydalanuvchi o'zi qiladi)
+- [x] Python o'rnatilganini tekshirish: **3.14.4**
+- [x] Git o'rnatilganini tekshirish: **2.56.1**
+- [x] Virtual muhit (`venv`) yaratish
+      (faollashtirish: `.\venv\Scripts\Activate.ps1`, chiqish: `deactivate`)
+- [x] Git repozitoriyasini boshlash (`git init`)
+- [x] Commit: `Add project plan`
+
+## 2-bosqich: asosiy fayllar
+
+- [ ] `.gitignore` yaratish (`.env` dan OLDIN, token tasodifan Git'ga tushmasligi uchun)
+- [ ] `.env` va `.env.example` yaratish
+- [ ] `requirements.txt` yozish va kutubxonalarni o'rnatish
+- [ ] **Python 3.14 bilan moslikni tekshirish.** Biror kutubxona o'rnatilmasa:
+      sababini aniq tushuntirish va yechim taklif qilish (masalan, versiyani o'zgartirish
+      yoki Python 3.13 bilan alohida venv yaratish)
+- [ ] Commit: `Add project configuration files`
+
+## 3-bosqich: eng oddiy ishlaydigan bot
+
+- [ ] `bot/config.py`: tokenni `.env` dan o'qish
+- [ ] `main.py` va `bot/handlers/start.py`: bot `/start` ga javob beradi
+- [ ] Tekshiruv: Telegram'da `/start` yozib ko'rish
+- [ ] Commit: `Add /start command handler`
+
+## 4-bosqich: menyu
+
+- [ ] `bot/keyboards.py`: "💵 Kurslar", "🔄 Hisoblash", "ℹ️ Yordam" tugmalari
+- [ ] Tekshiruv: `/start` dan keyin tugmalar chiqadi
+- [ ] Commit: `Add main menu keyboard`
+
+## 5-bosqich: kurslarni olish
+
+- [ ] `bot/services/cbu_api.py`: cbu.uz dan USD, EUR va RUB kurslarini olish
+      (`Nominal` maydonini hisobga olish)
+- [ ] Avval botsiz, alohida sinab ko'rish
+- [ ] `bot/handlers/rates.py`: "Kurslar" tugmasiga ulash
+- [ ] Tekshiruv: tugma bosilganda kurslar chiqadi
+- [ ] Commit: `Add CBU exchange rates service`
+
+## 6-bosqich: "aqlli" hisoblash
+
+### 6.1 Summani o'qish: `bot/utils/parser.py`
+
+- [ ] Turli son formatlarini tushunish:
+      `100000`, `100 000`, `100.000`, `100,000`, `100 ming`, `100 минг`, `100 тыс`,
+      `100k`, `1 mln`, `1.5 mln`, `1,5 млн`
+- [ ] Ajratgich qoidasi: nuqta (yoki vergul) dan keyin **roppa-rosa 3 ta raqam** kelsa,
+      bu ming ajratgich (`100.000` = 100 000), aks holda kasr (`1.5` = 1,5)
+- [ ] Valyutani tanish:
+  - USD: `$`, `dollar`, `usd`, `долл`
+  - EUR: `€`, `eur`, `yevro`, `евро`
+  - RUB: `₽`, `rubl`, `руб`
+- [ ] Natija: summa + valyuta (yoki "valyuta noma'lum") + xato turi
+
+### 6.2 Testlar: `tests/test_parser.py`
+
+- [ ] Yuqoridagi barcha formatlar uchun pytest testlari
+- [ ] Noto'g'ri kiritishlar uchun testlar: `abc`, `-5`, `0`, juda katta son
+
+### 6.3 Bot qismi: `bot/handlers/converter.py`
+
+- [ ] **To'g'ri hisoblash:** valyuta yozilmasa, so'm deb olinadi va USD, EUR, RUB ga hisoblanadi
+- [ ] **Teskari hisoblash:** valyuta yozilsa (`100 $`, `50 евро`), so'mga hisoblanadi
+- [ ] **Noaniq holat:** valyuta yozilmagan va son 1000 dan kichik bo'lsa, inline tugmalar
+      bilan so'raladi: "100 000 so'm" · "100 $" · "100 €" · "100 so'm"
+- [ ] Javobda doim `📥 Siz kiritdingiz: ...` qatori bo'ladi (bot summani qanday tushunganini
+      foydalanuvchi ko'radi)
+- [ ] Noto'g'ri kiritishda (`abc`, `-5`, `0`, juda katta son) to'g'ri yozish namunalari ko'rsatiladi
+- [ ] Natija chiroyli formatlanadi (`1 250 000 so'm`)
+- [ ] Tekshiruv: `pytest` o'tadi va Telegram'da turli qiymatlar sinab ko'riladi
+- [ ] Commit: `Add smart amount parser with tests` va `Add currency converter handler`
+
+## 7-bosqich: yakunlash
+
+- [ ] Xatolarni boshqarish: cbu.uz ishlamasa, bot qulab tushmaydi va tushunarli xabar beradi
+- [ ] `README.md`: tavsif, ishga tushirish yo'riqnomasi, skrinshotlar
+- [ ] Yakuniy commit va GitHub'ga yuklash
