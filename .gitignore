@@ -12,6 +12,11 @@ __pycache__/
 # Log fayllari (foydalanuvchi xabarlari bor)
 logs/
 
+# Baza (foydalanuvchilar ma'lumoti bor)
+data/
+*.db
+*.db-journal
+
 # Testlar keshi
 .pytest_cache/
 

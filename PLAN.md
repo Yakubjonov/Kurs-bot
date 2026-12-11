@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 8-bosqich (v1.1, 4 til), 8.1
+> **Hozirgi bosqich:** 8-bosqich (v1.1, 4 til), 8.3
 
 ---
 
@@ -377,10 +377,18 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
   - commit: `Add locale files and translation helper`
   - [x] foydalanuvchi `uz_cyrl.toml` imlosini tekshirdi: oy nomlari `ь` bilan
         (январь...), misolda `1000 рубль`; parser `рубл`/`рубль` ikkalasini taniydi (test)
-- [ ] **8.2 Baza:** `bot/db/`, migratsiyalar, `users` jadvali, `aiosqlite`
+- [x] **8.2 Baza:** `bot/db/`, migratsiyalar, `users` jadvali, `aiosqlite`
   (Python 3.14 bilan moslik tekshiriladi), `data/` → `.gitignore`
+  - `aiosqlite==0.22.1` (sof Python, muammo yo'q), SQLite 3.50.4
+  - `bot/db/database.py`: `Database.connect()`, `PRAGMA user_version` bo'yicha
+    migratsiyalar, har biri bitta tranzaksiyada; `foreign_keys = ON`;
+    yangiroq versiyali baza rad etiladi
+  - `bot/db/users.py`: `UserRepository.get_language()` / `set_language()` (upsert)
+  - `bot/config.py`: `db_path` (odatda `data/kursbot.db`, `.env` da `DB_PATH`)
+  - baza hali botga ulanmagan: 8.3 da middleware orqali ulanadi
   - testlar: til saqlanadi, bazani yopib qayta ochganda ham saqlanib qoladi
-    (botning qayta ishga tushishi), migratsiya ikki marta ishlasa xato bermaydi
+    (botning qayta ishga tushishi), migratsiya ikki marta ishlasa xato bermaydi,
+    xato bergan migratsiya iz qoldirmaydi; **256 passed**
   - commit: `Add SQLite storage for user language`
 - [ ] **8.3 Til tanlash:** middleware, `/start` dagi til so'rovi, `/til`, `/language`,
   "🌐 Til" tugmasi, Telegram tilidan taxmin qilish
