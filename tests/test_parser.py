@@ -9,11 +9,13 @@ import pytest
 
 from bot.utils.parser import (
     EUR,
+    FUZZY_THRESHOLD,
     RUB,
     USD,
     UZS,
     ErrorKind,
     ParseError,
+    classify_word,
     parse_amount,
 )
 
@@ -138,8 +140,10 @@ def test_currencies(text: str, amount: str, currency: str) -> None:
         ("100, 200", ErrorKind.MANY_NUMBERS),
         ("100 va 200", ErrorKind.MANY_NUMBERS),
         ("100 olma", ErrorKind.UNKNOWN_WORD),
-        ("100 $ €", ErrorKind.MANY_CURRENCIES),
-        ("100 dollar евро", ErrorKind.MANY_CURRENCIES),
+        ("100 $ € ₽", ErrorKind.MANY_CURRENCIES),
+        ("100 $ € necha so'm", ErrorKind.MANY_CURRENCIES),
+        ("100 so'm necha dollar yoki evro", ErrorKind.UNKNOWN_WORD),
+        ("100 so'm necha dollar evro", ErrorKind.MANY_CURRENCIES),
         ("100 ming mln", ErrorKind.MANY_MULTIPLIERS),
         ("1.5.6", ErrorKind.BAD_NUMBER),
         ("1 5", ErrorKind.BAD_NUMBER),
@@ -158,3 +162,115 @@ def test_unknown_word_is_reported() -> None:
     with pytest.raises(ParseError) as error:
         parse_amount("100 olma")
     assert error.value.detail == "olma"
+
+
+# --- Ortiqcha so'zlar va so'ralgan valyuta -----------------------------------
+
+@pytest.mark.parametrize(
+    ("text", "amount", "currency", "target"),
+    [
+        # Foydalanuvchi bergan misollar
+        ("100 ming necha dollar", "100000", None, USD),
+        ("100 dollar necha so'm", "100", USD, UZS),
+        ("100 dolar necha som", "100", USD, UZS),
+        ("1,5 mln qancha evro", "1500000", None, EUR),
+        # Ortiqcha so'zlar va "?" e'tiborsiz qoldiriladi
+        ("100 ming necha dollar bo'ladi?", "100000", None, USD),
+        ("100 ming so'm necha dollar boladi", "100000", UZS, USD),
+        ("100 dollar qilsa necha sum", "100", USD, UZS),
+        ("100 ming necha", "100000", None, None),
+        ("qancha bo'ladi 100 $", "100", USD, None),
+        ("сколько будет 100 долларов в рублях", "100", USD, RUB),
+        ("100 долл сколько евро", "100", USD, EUR),
+        ("100 000 сум", "100000", UZS, None),
+        # Valyutadan valyutaga
+        ("100 dollar necha evro", "100", USD, EUR),
+        ("100 $ to eur", "100", USD, EUR),
+        # Savol so'zisiz ikki valyuta: birinchisi manba, ikkinchisi so'ralgan
+        ("100 dollar so'm", "100", USD, UZS),
+        ("100 dollar евро", "100", USD, EUR),
+        ("100 $ €", "100", USD, EUR),
+        # "-ga" qo'shimchasi
+        ("100 dollarni so'mga", "100", USD, UZS),
+        ("100 dolarga necha so'm", "100", USD, UZS),
+        ("100 dollarga", "100", USD, None),  # yolg'iz: "100 dollar evaziga"
+        # So'ralgan valyuta berilgani bilan bir xil bo'lsa, e'tiborsiz
+        ("100 dollar necha dollar", "100", USD, None),
+    ],
+)
+def test_target_currency(
+    text: str, amount: str, currency: str | None, target: str | None
+) -> None:
+    result = parse_amount(text)
+    assert result.amount == Decimal(amount)
+    assert result.currency == currency
+    assert result.target == target
+
+
+# --- Imlo xatolari -----------------------------------------------------------
+
+@pytest.mark.parametrize(
+    ("text", "amount", "currency"),
+    [
+        ("100 dolar", "100", USD),
+        ("100 dollr", "100", USD),
+        ("100 dollor", "100", USD),
+        ("100 doller", "100", USD),
+        ("100 dolr", "100", USD),       # aynan chegarada: 80 ball
+        ("100 долар", "100", USD),
+        ("100 доларов", "100", USD),
+        ("50 evro", "50", EUR),
+        ("50 yevro", "50", EUR),
+        ("50 yevroo", "50", EUR),
+        ("100 rubil", "100", RUB),
+        ("100 mng", "100000", None),
+        ("100 mingg", "100000", None),
+        ("100 mingta", "100000", None),
+        ("1 mlн", "1000000", None),     # aralash yozuv: lotin "ml" + kirill "н"
+        ("2 milion", "2000000", None),
+        ("2 millon", "2000000", None),
+        ("3 tisyach", "3000", None),
+    ],
+)
+def test_typos_are_recognized(text: str, amount: str, currency: str | None) -> None:
+    result = parse_amount(text)
+    assert result.amount == Decimal(amount)
+    assert result.currency == currency
+
+
+@pytest.mark.parametrize(
+    ("text", "target"),
+    [
+        ("100 ming qacha dolar", USD),
+        ("100 ming nech dollar", USD),
+        ("100 dollar necha so'm buladi", UZS),
+    ],
+)
+def test_typos_in_question_words(text: str, target: str) -> None:
+    assert parse_amount(text).target == target
+
+
+@pytest.mark.parametrize(
+    "word",
+    [
+        "milliy",   # 76,9 ball "million" bilan: tanilsa, summa million marta oshardi
+        "bolalar",  # 76,9 ball "dollar" bilan
+        "molar",    # 72,7 ball "dollar" bilan
+        "olma",
+        "salom",
+        "rubob",    # "rub" prefiksi bo'lganda rubl bo'lib qolardi
+        "ewro",     # 75 ball: chegaradan past (ataylab)
+        "dala",
+        "minus",
+    ],
+)
+def test_similar_words_are_not_overmatched(word: str) -> None:
+    assert classify_word(word) is None
+    with pytest.raises(ParseError) as error:
+        parse_amount(f"100 {word}")
+    assert error.value.kind == ErrorKind.UNKNOWN_WORD
+
+
+def test_fuzzy_threshold_value() -> None:
+    """Chegara o'zgarsa, yuqoridagi chegaraviy testlarni qayta ko'rib chiqish kerak."""
+    assert FUZZY_THRESHOLD == 80

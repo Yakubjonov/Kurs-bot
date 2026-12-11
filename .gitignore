@@ -9,6 +9,9 @@ venv/
 __pycache__/
 *.py[cod]
 
+# Log fayllari (foydalanuvchi xabarlari bor)
+logs/
+
 # Testlar keshi
 .pytest_cache/
 

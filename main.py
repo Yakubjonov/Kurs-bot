@@ -15,8 +15,9 @@ from aiogram.exceptions import TelegramUnauthorizedError
 from aiogram.types import BotCommand
 from aiogram.utils.token import TokenValidationError
 
-from bot.config import ConfigError, load_config
+from bot.config import BASE_DIR, ConfigError, load_config
 from bot.handlers import get_routers
+from bot.utils.unrecognized import setup_unrecognized_log
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ def run() -> None:
         level=logging.INFO,
         format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
     )
+    setup_unrecognized_log(BASE_DIR / "logs" / "unrecognized.log")
 
     try:
         asyncio.run(main())

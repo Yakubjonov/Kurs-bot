@@ -32,14 +32,18 @@ def main_menu() -> ReplyKeyboardMarkup:
 
 
 class AmountChoice(CallbackData, prefix="amt"):
-    """Noaniq summa tugmasining yashirin ma'lumoti: "amt:100000.00:UZS"."""
+    """Noaniq summa tugmasining yashirin ma'lumoti: "amt:100000.00:UZS:USD"."""
 
-    amount: str    # Decimal matn ko'rinishida
-    currency: str  # "UZS", "USD", "EUR"
+    amount: str       # Decimal matn ko'rinishida
+    currency: str     # berilgan valyuta: "UZS", "USD", "EUR"
+    target: str = ""  # so'ralgan valyuta ("necha dollar"); bo'sh: so'ralmagan
 
 
-def amount_choice_menu(amount: Decimal) -> InlineKeyboardMarkup:
-    """Valyutasiz kichik son uchun tanlov: 100 000 so'm · 100 $ · 100 € · 100 so'm."""
+def amount_choice_menu(amount: Decimal, target: str | None = None) -> InlineKeyboardMarkup:
+    """Valyutasiz kichik son uchun tanlov: 100 000 so'm · 100 $ · 100 € · 100 so'm.
+
+    So'ralgan valyutaning o'zi ro'yxatdan chiqariladi ("100 $ necha dollar" ma'nosiz).
+    """
     amount = amount.quantize(Decimal("0.01"))
     options = [
         (amount * 1000, "UZS"),
@@ -50,8 +54,12 @@ def amount_choice_menu(amount: Decimal) -> InlineKeyboardMarkup:
     buttons = [
         InlineKeyboardButton(
             text=f"{format_amount(value)} {CURRENCY_SIGNS[currency]}",
-            callback_data=AmountChoice(amount=str(value), currency=currency).pack(),
+            callback_data=AmountChoice(
+                amount=str(value), currency=currency, target=target or ""
+            ).pack(),
         )
         for value, currency in options
+        if currency != target
     ]
-    return InlineKeyboardMarkup(inline_keyboard=[buttons[:2], buttons[2:]])
+    rows = [row for row in (buttons[:2], buttons[2:]) if row]  # bo'sh qator bo'lmasin
+    return InlineKeyboardMarkup(inline_keyboard=rows)

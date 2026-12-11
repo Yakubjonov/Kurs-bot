@@ -1,4 +1,4 @@
-"""Hisoblash: so'mni valyutaga va valyutani so'mga."""
+"""Hisoblash: so'm, dollar, yevro va rubl o'rtasida."""
 
 import logging
 from decimal import Decimal, InvalidOperation
@@ -22,6 +22,7 @@ from bot.utils.parser import (
     ParseError,
     parse_amount,
 )
+from bot.utils.unrecognized import log_unrecognized
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,8 @@ EXAMPLES = (
     "• <code>100 000</code>, <code>250 ming</code>, <code>1,5 mln</code> — "
     "so'mni valyutaga\n"
     "• <code>100 $</code>, <code>50 евро</code>, <code>1000 руб</code> — "
-    "valyutani so'mga"
+    "valyutani so'mga\n"
+    "• <code>100 ming necha dollar</code>, <code>100 dollar necha evro</code>"
 )
 
 ERROR_TEXTS = {
@@ -49,7 +51,7 @@ ERROR_TEXTS = {
         "<code>100.000</code>, <code>1 000 000</code>."
     ),
     ErrorKind.UNKNOWN_WORD: "«{detail}» so'zini tushunmadim.",
-    ErrorKind.MANY_CURRENCIES: "Bir nechta valyuta yozilgan. Bittasini qoldiring.",
+    ErrorKind.MANY_CURRENCIES: "Valyutalar juda ko'p. Masalan: <code>100 dollar necha so'm</code>.",
     ErrorKind.MANY_MULTIPLIERS: "«ming», «mln» kabi so'zlardan faqat bittasini yozing.",
     ErrorKind.NEGATIVE: "Summa manfiy bo'lishi mumkin emas.",
     ErrorKind.ZERO: "Summa 0 dan katta bo'lishi kerak.",
@@ -63,6 +65,14 @@ RATES_UNAVAILABLE = (
 )
 
 
+# --- Hisoblash ---------------------------------------------------------------
+
+def convert(amount: Decimal, source: str, target: str, rates: dict[str, Rate]) -> Decimal:
+    """Summani bir valyutadan boshqasiga o'tkazadi (so'm orqali)."""
+    in_uzs = amount if source == UZS else amount * rates[source].per_unit
+    return in_uzs if target == UZS else in_uzs / rates[target].per_unit
+
+
 # --- Matn tayyorlash ---------------------------------------------------------
 
 def describe(amount: Decimal, currency: str) -> str:
@@ -70,43 +80,58 @@ def describe(amount: Decimal, currency: str) -> str:
     return f"{format_amount(amount)} {CURRENCY_SIGNS[currency]}"
 
 
+def money(value: Decimal, currency: str) -> str:
+    """Natija: so'm butun songacha, valyuta 2 xona (1 dan kichik bo'lsa 4 xona)."""
+    if currency == UZS:
+        return describe(value, UZS)
+    return f"{format_number(value, 2 if value >= 1 else 4)} {CURRENCY_SIGNS[currency]}"
+
+
 def _entered(text: str) -> str:
     return f"📥 Siz kiritdingiz: {text}"
 
 
-def _format_result(value: Decimal) -> str:
-    """Valyutadagi natija: 1 dan kichik bo'lsa ko'proq xona (0,0008)."""
-    return format_number(value, 2 if value >= 1 else 4)
-
-
-def _source(rate: Rate) -> str:
-    return f"<i>Markaziy bank kursi, {rate.date:%d.%m.%Y}</i>"
-
-
-def render_from_uzs(amount: Decimal, rates: dict[str, Rate]) -> str:
-    """So'm -> USD, EUR, RUB."""
-    lines = [_entered(f"<b>{describe(amount, UZS)}</b>"), ""]
-    for code, rate in rates.items():
-        value = amount / rate.per_unit
-        lines.append(
-            f"{CURRENCY_FLAGS[code]} <b>{_format_result(value)}</b> {CURRENCY_SIGNS[code]}"
-        )
+def _footer(currencies: list[str], rates: dict[str, Rate]) -> list[str]:
+    """Hisobda ishlatilgan kurslar va sana."""
+    lines = [
+        f"<i>1 {code} = {format_number(rates[code].per_unit)} so'm</i>"
+        for code in currencies
+        if code != UZS
+    ]
     any_rate = next(iter(rates.values()))
-    lines += ["", _source(any_rate)]
-    return "\n".join(lines)
+    return lines + [f"<i>Markaziy bank kursi, {any_rate.date:%d.%m.%Y}</i>"]
 
 
-def render_to_uzs(amount: Decimal, currency: str, rates: dict[str, Rate]) -> str:
-    """Valyuta -> so'm."""
-    rate = rates[currency]
-    return "\n".join([
-        _entered(f"<b>{describe(amount, currency)}</b>"),
+def render_conversion(
+    amount: Decimal, source: str, target: str | None, rates: dict[str, Rate]
+) -> str:
+    """Hisoblash natijasini Telegram xabari ko'rinishiga keltiradi."""
+    # "100 000" (so'm, so'ralgan valyuta yo'q): uchala valyuta teng ko'rsatiladi
+    if target is None and source == UZS:
+        lines = [_entered(f"<b>{describe(amount, UZS)}</b>"), ""]
+        for code in rates:
+            value = convert(amount, UZS, code, rates)
+            lines.append(f"{CURRENCY_FLAGS[code]} <b>{money(value, code)}</b>")
+        return "\n".join(lines + [""] + _footer([], rates))
+
+    # Aks holda: asosiy natija tepada qalin, qolganlari pastda qiya harflarda
+    target = target or UZS
+    main = convert(amount, source, target, rates)
+    lines = [
+        _entered(f"<b>{describe(amount, source)} → {CURRENCY_SIGNS[target]}</b>"),
         "",
-        f"{CURRENCY_FLAGS[UZS]} <b>{format_amount(amount * rate.per_unit)}</b> so'm",
-        "",
-        f"<i>1 {currency} = {format_number(rate.per_unit)} so'm</i>",
-        _source(rate),
-    ])
+        f"{CURRENCY_FLAGS[target]} <b>{money(main, target)}</b>",
+    ]
+
+    others = [code for code in (UZS, *rates) if code not in (source, target)]
+    if others:
+        lines += ["", "<i>Boshqa valyutalarda:</i>"]
+        lines += [
+            f"<i>{CURRENCY_FLAGS[code]} {money(convert(amount, source, code, rates), code)}</i>"
+            for code in others
+        ]
+
+    return "\n".join(lines + [""] + _footer([source, target], rates))
 
 
 def render_error(text: str, error: ParseError) -> str:
@@ -116,17 +141,14 @@ def render_error(text: str, error: ParseError) -> str:
     return f"{_entered(html.quote(shown))}\n\n❌ {reason}\n\n{EXAMPLES}"
 
 
-async def build_result(amount: Decimal, currency: str) -> str:
+async def build_result(amount: Decimal, source: str, target: str | None) -> str:
     """Kurslarni olib, hisoblash natijasini qaytaradi."""
     try:
         rates = await fetch_rates()
     except CbuApiError:
         logger.exception("Kurslarni olib bo'lmadi")
-        return f"{_entered(f'<b>{describe(amount, currency)}</b>')}\n\n{RATES_UNAVAILABLE}"
-
-    if currency == UZS:
-        return render_from_uzs(amount, rates)
-    return render_to_uzs(amount, currency, rates)
+        return f"{_entered(f'<b>{describe(amount, source)}</b>')}\n\n{RATES_UNAVAILABLE}"
+    return render_conversion(amount, source, target, rates)
 
 
 # --- Handler'lar -------------------------------------------------------------
@@ -146,18 +168,22 @@ async def convert_text(message: Message) -> None:
     try:
         parsed = parse_amount(text)
     except ParseError as error:
+        log_unrecognized(text, error.kind.value)
         await message.answer(render_error(text, error))
         return
 
     if parsed.currency is None and parsed.amount < AMBIGUOUS_BELOW:
+        asked = f" → {CURRENCY_SIGNS[parsed.target]}" if parsed.target else ""
         await message.answer(
-            f"{_entered(f'<b>{format_amount(parsed.amount)}</b>')} (valyuta yozilmagan)\n\n"
-            "🤔 Qaysi birini nazarda tutdingiz?",
-            reply_markup=amount_choice_menu(parsed.amount),
+            f"{_entered(f'<b>{format_amount(parsed.amount)}{asked}</b>')} "
+            "(valyuta yozilmagan)\n\n🤔 Qaysi birini nazarda tutdingiz?",
+            reply_markup=amount_choice_menu(parsed.amount, parsed.target),
         )
         return
 
-    await message.answer(await build_result(parsed.amount, parsed.currency or UZS))
+    await message.answer(
+        await build_result(parsed.amount, parsed.currency or UZS, parsed.target)
+    )
 
 
 @router.callback_query(AmountChoice.filter())
@@ -173,12 +199,16 @@ async def on_amount_choice(callback: CallbackQuery, callback_data: AmountChoice)
         amount is None
         or not amount.is_finite()
         or callback_data.currency not in CURRENCY_SIGNS
+        or callback_data.target not in ("", *CURRENCY_SIGNS)
         or not MIN_AMOUNT <= amount <= MAX_AMOUNT
     ):
         await callback.answer("Tugma eskirgan. Summani qaytadan yozing.", show_alert=True)
         return
 
     await callback.answer()
-    text = await build_result(amount, callback_data.currency)
+    target = callback_data.target or None
+    if target == callback_data.currency:
+        target = None
+    text = await build_result(amount, callback_data.currency, target)
     if isinstance(callback.message, Message):
         await callback.message.edit_text(text)

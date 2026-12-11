@@ -40,11 +40,15 @@ Kurs-bot/
 │   └── utils/
 │       ├── __init__.py
 │       ├── formatting.py  ← sonlarni chiroyli ko'rsatish (12 147,71)
-│       └── parser.py      ← foydalanuvchi yozgan summani "o'qish"
+│       ├── parser.py      ← foydalanuvchi yozgan summani "o'qish"
+│       └── unrecognized.py← tushunilmagan xabarlarni logs/ ga yozish
 ├── tests/
 │   ├── __init__.py
 │   ├── test_parser.py     ← parser.py uchun pytest testlari
-│   └── test_formatting.py ← formatting.py uchun testlar
+│   ├── test_formatting.py ← formatting.py uchun testlar
+│   ├── test_converter.py  ← hisoblash va javob ko'rinishi
+│   └── test_unrecognized.py ← log fayli
+├── logs/                  ← unrecognized.log (Git'ga yuklanmaydi)
 ├── main.py                ← botni ishga tushiruvchi fayl
 ├── .env                   ← maxfiy token (Git'ga yuklanmaydi)
 ├── .env.example           ← .env namunasi
@@ -156,8 +160,39 @@ Kurs-bot/
       `tests/test_formatting.py`
 - [x] Tekshiruv: `pytest` o'tadi (**96 passed**), javoblar Telegram'siz sinab ko'rildi,
       bot xatosiz ishga tushadi
-- [ ] Tekshiruv: Telegram'da turli qiymatlar va inline tugmalar (foydalanuvchi tasdiqlaydi)
+- [x] Tekshiruv: Telegram'da turli qiymatlar va inline tugmalar (foydalanuvchi tasdiqladi)
 - [x] Commit: `Add smart amount parser with tests` va `Add currency converter handler`
+
+### 6.4 Parser yaxshilash (foydalanuvchi so'rovi bilan)
+
+- [x] **Ortiqcha so'zlar:** `necha`, `qancha`, `сколько` (+ `в`, `to`) savol so'zlari;
+      `bo'ladi`, `boladi`, `qilsa`, `будет` e'tiborsiz; `?` e'tiborsiz.
+      `so'm`/`sum`/`сум` e'tiborsiz qoldirilmaydi, so'm deb taniladi
+      (aks holda `100 dollar necha so'm` ishlamaydi, `100 so'm` esa ortiqcha savol beradi)
+- [x] **So'ralgan valyuta:** savol so'zidan keyingi valyuta (`100 ming necha dollar`);
+      sondan oldingi savol so'zi hisobga olinmaydi (`сколько будет 100 долларов в рублях`);
+      `-ga` faqat ikkinchi valyuta bo'lsa (`100 dollarni so'mga`; yolg'iz `100 dollarga` = manba);
+      savolsiz ikki valyuta: birinchisi manba (`100 dollar евро`).
+      Javobda asosiy natija tepada qalin, qolganlari pastda qiya
+      (Telegram'da shrift o'lchami yo'q)
+- [x] **Valyutadan valyutaga** (so'm orqali): `100 dollar necha evro`
+- [x] **Imlo xatolari:** so'z avval lotinga o'giriladi (`mlн` → `mln`, `долар` → `dolar`),
+      keyin aniq → boshlanishi → rapidfuzz (`fuzz.ratio`). Qo'shimchasiz variant ham
+      solishtiriladi (`dolarga` → `dolar`). RUB prefiksi `rubl` (`rubob` rubl bo'lmasin)
+- [x] **Chegara = 80.** O'lchovlar:
+  - tanilishi kerak, eng pasti: `dolr` 80,0 · `buladi` 83,3 · `mng` 85,7
+  - tanilmasligi kerak, eng yuqorisi: `milliy`→million 76,9 · `bolalar`→dollar 76,9
+  - 85 bo'lsa `dolr`, `buladi` yo'qoladi; 75 bo'lsa `100 milliy` = 100 million bo'ladi.
+    Noto'g'ri tanish (summa million marta o'zgaradi) tanimay qolishdan xavfliroq:
+    tanilmagan so'z logga tushadi va lug'atga qo'shiladi.
+    `ewro` (75) ataylab tanilmaydi
+  - Faqat 3+ harfli so'zlar, faqat 4+ harfli lug'at so'zlari bilan solishtiriladi
+- [x] **`logs/unrecognized.log`:** vaqt | xato turi | matn; 1 MB × 3 fayl;
+      `.gitignore` da (foydalanuvchi xabarlari bor)
+- [x] `requirements.txt`: `rapidfuzz==3.14.7` (Python 3.14 uchun tayyor paket bor)
+- [x] Testlar: `test_parser.py` (yangi guruhlar), `test_converter.py`, `test_unrecognized.py`:
+      **170 passed**
+- [x] Commit: `Make amount parser understand questions and typos`
 
 ## 7-bosqich: yakunlash
 

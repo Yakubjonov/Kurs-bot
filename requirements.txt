@@ -3,4 +3,5 @@
 
 aiogram==3.34.0        # Telegram bot kutubxonasi (aiohttp ni ham o'rnatadi)
 python-dotenv==1.2.4   # .env faylidan sozlamalarni o'qish
+rapidfuzz==3.14.7      # imlo xatolariga chidamli so'z qidirish
 pytest==9.2.0          # testlar
