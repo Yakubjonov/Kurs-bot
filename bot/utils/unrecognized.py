@@ -1,6 +1,7 @@
 """Bot tushunmagan xabarlarni faylga yozish.
 
-Fayldagi bir qator:  2026-12-11 17:20:05 | unknown_word | 100 olma
+Fayldagi bir qator:  2026-12-11 17:20:05 | unknown_word | ru | 100 olma
+                     (vaqt | sabab | foydalanuvchi tili | matn)
 Bu fayldan parser'ga qaysi so'zlarni qo'shish kerakligini bilib olish mumkin.
 """
 
@@ -36,7 +37,10 @@ def setup_unrecognized_log(path: Path) -> None:
     _logger.addHandler(handler)
 
 
-def log_unrecognized(text: str, reason: str) -> None:
-    """Tushunilmagan xabarni bitta qatorga yozadi."""
+def log_unrecognized(text: str, reason: str, lang: str) -> None:
+    """Tushunilmagan xabarni bitta qatorga yozadi.
+
+    Til ham yoziladi: qaysi tilda yozganlar ko'proq tushunilmayotganini ko'rish uchun.
+    """
     one_line = text.replace("\r", "").replace("\n", " ⏎ ")
-    _logger.info("%s | %s", reason, one_line)
+    _logger.info("%s | %s | %s", reason, lang, one_line)

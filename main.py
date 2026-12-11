@@ -53,10 +53,9 @@ async def set_commands(bot: Bot) -> None:
 def create_dispatcher(users: UserRepository) -> Dispatcher:
     """Router'lar, til middleware'i va xato ushlagich ulangan Dispatcher."""
     dp = Dispatcher()
-    language = LanguageMiddleware(users)
-    # outer: filtrlardan OLDIN ishlaydi, shuning uchun filtrlar ham `lang` ni ko'radi
-    dp.message.outer_middleware(language)
-    dp.callback_query.outer_middleware(language)
+    # update darajasida: barcha xabar/tugma handler'lari, filtrlar va xato
+    # ushlagich (on_error) `lang` ni ko'radi
+    dp.update.outer_middleware(LanguageMiddleware(users))
     dp.include_routers(*get_routers())
     dp.errors.register(on_error)  # barcha router'lardagi kutilmagan xatolar
     return dp

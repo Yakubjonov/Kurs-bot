@@ -2,28 +2,23 @@
 
 import logging
 
-from aiogram import F, Router
+from aiogram import Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
 from bot.db.users import UserRepository
+from bot.filters import MenuButton
 from bot.handlers.start import send_greeting
 from bot.i18n import LANGUAGES, t
-from bot.keyboards import (
-    LANGUAGE_BUTTONS,
-    LanguageChoice,
-    language_menu,
-    language_prompt,
-    main_menu,
-)
+from bot.keyboards import LanguageChoice, language_menu, language_prompt, main_menu
 
 logger = logging.getLogger(__name__)
 router = Router(name="language")
 
 
 @router.message(Command("til", "language"))
-@router.message(F.text.in_(LANGUAGE_BUTTONS))
+@router.message(MenuButton("language"))
 async def ask_language(message: Message) -> None:
     """Til tugmalarini ko'rsatadi."""
     await message.answer(language_prompt(), reply_markup=language_menu())
@@ -56,7 +51,7 @@ async def on_language_choice(
     if lang_chosen:
         await callback.message.answer(
             t(code, "language.changed", name=t(code, "language.name")),
-            reply_markup=main_menu(),
+            reply_markup=main_menu(code),  # menyu darhol yangi tilda
         )
     else:
         # Birinchi marta (/start dan keyin): darhol kutib olamiz

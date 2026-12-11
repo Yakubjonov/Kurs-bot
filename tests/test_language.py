@@ -136,8 +136,9 @@ def _dispatcher(users: UserRepository) -> Dispatcher:
     global _DISPATCHER
     if _DISPATCHER is None:
         _DISPATCHER = create_dispatcher(users)
-    _DISPATCHER.message.outer_middleware[0].users = users
-    _DISPATCHER.callback_query.outer_middleware[0].users = users
+    for middleware in _DISPATCHER.update.outer_middleware:
+        if isinstance(middleware, LanguageMiddleware):
+            middleware.users = users
     return _DISPATCHER
 
 

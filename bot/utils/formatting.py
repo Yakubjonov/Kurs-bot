@@ -5,8 +5,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from bot.i18n import DEFAULT_LANGUAGE, t
 
-# Eski nomlar: handler'lar tarjimaga o'tgach (8.4) olib tashlanadi
-CURRENCY_SIGNS = {"UZS": "so'm", "USD": "$", "EUR": "€", "RUB": "₽"}
+# Bayroqlar tilga bog'liq emas; valyuta belgilari esa til faylida ([currency])
 CURRENCY_FLAGS = {"UZS": "🇺🇿", "USD": "🇺🇸", "EUR": "🇪🇺", "RUB": "🇷🇺"}
 
 

@@ -15,7 +15,8 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery, Chat, ErrorEvent, Message, Update, User
 
 from bot.handlers import converter, fallback
-from bot.handlers.errors import ERROR_TEXT, on_error
+from bot.handlers.errors import on_error
+from bot.i18n import t
 from bot.keyboards import AmountChoice
 from bot.services.cbu_api import Rate
 from bot.utils.unrecognized import close_unrecognized_log, setup_unrecognized_log
@@ -94,7 +95,9 @@ def test_unrecognized_text_is_explained_and_logged(
     assert "📥 Siz kiritdingiz: 100 olma" in reply
     assert "«olma»" in reply
     assert "Masalan" in reply  # to'g'ri yozish namunalari
-    assert log_file.read_text(encoding="utf-8").strip().endswith("unknown_word | 100 olma")
+    assert log_file.read_text(encoding="utf-8").strip().endswith(
+        "unknown_word | uz_latn | 100 olma"
+    )
 
 
 def test_small_number_asks_with_buttons(sent: dict[str, AsyncMock]) -> None:
@@ -129,17 +132,17 @@ def test_forged_button_data_is_rejected(sent: dict[str, AsyncMock]) -> None:
 
 def test_unknown_command(sent: dict[str, AsyncMock]) -> None:
     asyncio.run(fallback.unknown_command(make_message("/salom")))
-    assert _reply(sent["answer"]) == fallback.UNKNOWN_COMMAND_TEXT
+    assert _reply(sent["answer"]) == t("uz_latn", "fallback.unknown_command")
 
 
 def test_sticker_or_photo(sent: dict[str, AsyncMock]) -> None:
     asyncio.run(fallback.not_text(make_message(None)))
-    assert _reply(sent["answer"]) == fallback.NOT_TEXT_TEXT
+    assert _reply(sent["answer"]) == t("uz_latn", "fallback.not_text")
 
 
 def test_old_button(sent: dict[str, AsyncMock]) -> None:
     asyncio.run(fallback.old_button(make_callback("amt:100.00:USD")))
-    assert sent["callback_answer"].call_args.args[0] == fallback.OLD_BUTTON_TEXT
+    assert sent["callback_answer"].call_args.args[0] == t("uz_latn", "common.old_button")
 
 
 # --- Umumiy xato ushlagich ---------------------------------------------------
@@ -150,7 +153,7 @@ def test_error_handler_answers_message(sent: dict[str, AsyncMock]) -> None:
         exception=RuntimeError("kutilmagan"),
     )
     assert asyncio.run(on_error(event)) is True
-    assert _reply(sent["answer"]) == ERROR_TEXT
+    assert _reply(sent["answer"]) == t("uz_latn", "common.unexpected_error")
 
 
 def test_error_handler_answers_callback(sent: dict[str, AsyncMock]) -> None:

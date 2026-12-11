@@ -14,7 +14,7 @@ async def send_greeting(message: Message, lang: str, name: str) -> None:
     """Salom va asosiy menyu (til tanlangandan keyin ham ishlatiladi)."""
     await message.answer(
         t(lang, "start.greeting", name=html.bold(html.quote(name))),
-        reply_markup=main_menu(),
+        reply_markup=main_menu(lang),
     )
 
 

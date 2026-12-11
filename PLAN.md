@@ -28,6 +28,7 @@ Kurs-bot/
 │   ├── __init__.py
 │   ├── config.py          ← sozlamalarni .env dan o'qish (token, DB_PATH)
 │   ├── i18n.py            ← til fayllarini yuklash va tekshirish, t(lang, key)
+│   ├── filters.py         ← MenuButton: menyu tugmasini 4 tilda tanish
 │   ├── keyboards.py       ← tugmalar (menyu)
 │   ├── middlewares/
 │   │   ├── __init__.py
@@ -65,6 +66,7 @@ Kurs-bot/
 │   ├── test_i18n_formatting.py ← son/sana/so'm har tilda
 │   ├── test_database.py   ← migratsiya, til saqlanishi
 │   ├── test_language.py   ← til tanlash: middleware, to'liq oqim
+│   ├── test_translated_replies.py ← javoblar tanlangan tilda
 │   └── test_config.py     ← DB_PATH
 ├── locales/               ← 4 tildagi matnlar (uz_latn, uz_cyrl, ru, en).toml
 ├── data/                  ← kursbot.db (Git'ga yuklanmaydi)
@@ -424,11 +426,19 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
   - testlar (Dispatcher orqali to'liq oqim): tanlangan til bazaga yoziladi va keyingi
     xabarda ishlatiladi, bot qayta ishga tushganda ham; **281 passed**
   - commit: `Add language selection`
-  - [ ] foydalanuvchi Telegram'da tekshiradi
-- [ ] **8.4 Barcha handler'lar tarjimada:** start, help, rates, converter, fallback,
+  - [x] foydalanuvchi Telegram'da tekshirdi: ishlaydi
+- [x] **8.4 Barcha handler'lar tarjimada:** start, help, rates, converter, fallback,
   errors; `MenuButton` filtri
-  - testlar: menyu tugmasi 4 tilda taniladi, javoblar tanlangan tilda
+  - `bot/filters.py`: `MenuButton("rates")` tugmani 4 tilning istalganida taniydi
+  - `main_menu(lang)`, `amount_choice_menu(..., lang)`; `BTN_*` va `CURRENCY_SIGNS`
+    olib tashlandi (matnlar faqat `locales/` da)
+  - son, sana, so'm belgisi tilga mos (`12,000.00 UZS`, `Dec 11, 2026`)
+  - middleware update darajasiga ko'chirildi: xato ushlagich ham tilni biladi
+  - `logs/unrecognized.log`: `vaqt | sabab | til | matn`
+  - testlar: menyu tugmasi 4 tilda taniladi, javoblar tanlangan tilda, eski menyu
+    tugmasi yangi tilda javob beradi, har bir parser xatosining matni bor; **360 passed**
   - commit: `Translate all bot replies`
+  - [ ] foydalanuvchi Telegram'da tekshiradi
 - [ ] **8.5 Parser:** kirillcha o'zbek va inglizcha so'zlar, chegarani qayta o'lchash
   - testlar: `100 минг неча доллар`, `1,5 млн қанча евро`, `100 доллар неча сўм`,
     `how much is 100 dollars in som`, `100 thousand in euros`, `2 million soum`
@@ -442,11 +452,12 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
 ## Keyingi sessiya uchun (2026-12-11 holati)
 
 **Tugadi:** 1–7-bosqichlar (v1.0, GitHub'da), 8.1 (tarjima tizimi), 8.2 (baza),
-8.3 (til tanlash). Testlar: **281 passed**.
+8.3 (til tanlash), 8.4 (barcha javoblar tarjimada). Testlar: **360 passed**.
 GitHub'ga v1.0 dan keyin hech narsa yuklanmagan (8.6 da yuklanadi).
 
-**Keyingi qadam:** foydalanuvchi 8.3 ni Telegram'da tekshiradi, keyin 8.4
-(barcha handler'lar tarjimada, `MenuButton` filtri, `main_menu(lang)`).
+**Keyingi qadam:** foydalanuvchi 8.4 ni Telegram'da tekshiradi, keyin 8.5
+(parser: kirillcha o'zbek va inglizcha so'zlar). Hozir inglizcha misollar
+(`100k UZS in dollars`) hali tushunilmaydi: 8.5 da tuzatiladi.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
 - `[format] months` = `январь февраль ... декабрь` (`ь` bilan) — 101-qator;

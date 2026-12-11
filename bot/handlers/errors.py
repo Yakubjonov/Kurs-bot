@@ -8,21 +8,26 @@ import logging
 
 from aiogram.types import ErrorEvent
 
+from bot.i18n import DEFAULT_LANGUAGE, t
+
 logger = logging.getLogger(__name__)
 
-ERROR_TEXT = "⚠️ Kutilmagan xato yuz berdi. Birozdan keyin qayta urinib ko'ring."
 
+async def on_error(event: ErrorEvent, lang: str = DEFAULT_LANGUAGE) -> bool:
+    """Xatoni logga yozadi va foydalanuvchiga xabar beradi.
 
-async def on_error(event: ErrorEvent) -> bool:
-    """Xatoni logga yozadi va foydalanuvchiga xabar beradi."""
+    `lang` til middleware'idan keladi. Xato middleware'ning o'zida (masalan,
+    bazada) bo'lsa, til noma'lum: o'zbekcha (lotin) ishlatiladi.
+    """
     logger.error("Kutilmagan xato", exc_info=event.exception)
 
+    text = t(lang, "common.unexpected_error")
     update = event.update
     try:
         if update.message is not None:
-            await update.message.answer(ERROR_TEXT)
+            await update.message.answer(text)
         elif update.callback_query is not None:
-            await update.callback_query.answer(ERROR_TEXT, show_alert=True)
+            await update.callback_query.answer(text, show_alert=True)
     except Exception:  # xabar yuborishning o'zi ham muvaffaqiyatsiz bo'lishi mumkin
         logger.exception("Foydalanuvchiga xato haqida xabar yuborib bo'lmadi")
 

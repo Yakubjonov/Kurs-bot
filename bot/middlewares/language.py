@@ -25,7 +25,8 @@ class LanguageMiddleware(BaseMiddleware):
     async def __call__(
         self, handler: Handler, event: TelegramObject, data: dict[str, Any]
     ) -> Any:
-        user: User | None = data.get("event_from_user")  # aiogram o'zi qo'yadi
+        # aiogram o'zi qo'yadi (o'zining middleware'i bizdan oldin ishlaydi)
+        user: User | None = data.get("event_from_user")
         saved = await self.users.get_language(user.id) if user else None
 
         if saved is not None:

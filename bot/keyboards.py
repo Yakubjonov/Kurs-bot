@@ -11,29 +11,25 @@ from aiogram.types import (
 )
 
 from bot.i18n import DEFAULT_LANGUAGE, LANGUAGES, t, translations
-from bot.utils.formatting import CURRENCY_SIGNS, format_amount
-
-# Tugma matnlari. Handler'lar ham shu o'zgaruvchilardan foydalanadi,
-# shuning uchun matnni faqat shu yerda o'zgartirish kifoya.
-# (8.4 da tilga mos bo'ladi; hozircha o'zbekcha, "🌐 Til" dan tashqari.)
-BTN_RATES = "💵 Kurslar"
-BTN_CONVERT = "🔄 Hisoblash"
-BTN_HELP = "ℹ️ Yordam"
-BTN_LANGUAGE = t(DEFAULT_LANGUAGE, "menu.language")
-
-# "🌐 Til" tugmasining 4 tildagi barcha ko'rinishlari: qaysi biri bosilsa ham taniladi
-LANGUAGE_BUTTONS = frozenset(translations("menu.language").values())
+from bot.utils.formatting import currency_sign, format_amount
 
 
-def main_menu() -> ReplyKeyboardMarkup:
-    """Asosiy menyu: ekran pastidagi doimiy tugmalar."""
+def main_menu(lang: str = DEFAULT_LANGUAGE) -> ReplyKeyboardMarkup:
+    """Asosiy menyu: ekran pastidagi doimiy tugmalar (tanlangan tilda).
+
+    Handler'lar tugmalarni matn bo'yicha emas, bot.filters.MenuButton orqali taniydi.
+    """
+
+    def button(key: str) -> KeyboardButton:
+        return KeyboardButton(text=t(lang, f"menu.{key}"))
+
     return ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text=BTN_RATES), KeyboardButton(text=BTN_CONVERT)],
-            [KeyboardButton(text=BTN_HELP), KeyboardButton(text=BTN_LANGUAGE)],
+            [button("rates"), button("convert")],
+            [button("help"), button("language")],
         ],
         resize_keyboard=True,
-        input_field_placeholder="Summa yozing, masalan: 100 000 yoki 50 $",
+        input_field_placeholder=t(lang, "menu.placeholder"),
     )
 
 
@@ -68,7 +64,9 @@ class AmountChoice(CallbackData, prefix="amt"):
     target: str = ""  # so'ralgan valyuta ("necha dollar"); bo'sh: so'ralmagan
 
 
-def amount_choice_menu(amount: Decimal, target: str | None = None) -> InlineKeyboardMarkup:
+def amount_choice_menu(
+    amount: Decimal, target: str | None = None, lang: str = DEFAULT_LANGUAGE
+) -> InlineKeyboardMarkup:
     """Valyutasiz kichik son uchun tanlov: 100 000 so'm · 100 $ · 100 € · 100 so'm.
 
     So'ralgan valyutaning o'zi ro'yxatdan chiqariladi ("100 $ necha dollar" ma'nosiz).
@@ -82,7 +80,7 @@ def amount_choice_menu(amount: Decimal, target: str | None = None) -> InlineKeyb
     ]
     buttons = [
         InlineKeyboardButton(
-            text=f"{format_amount(value)} {CURRENCY_SIGNS[currency]}",
+            text=f"{format_amount(value, lang)} {currency_sign(currency, lang)}",
             callback_data=AmountChoice(
                 amount=str(value), currency=currency, target=target or ""
             ).pack(),
