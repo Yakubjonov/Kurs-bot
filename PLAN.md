@@ -29,6 +29,9 @@ Kurs-bot/
 │   ├── config.py          ← sozlamalarni .env dan o'qish (token, DB_PATH)
 │   ├── i18n.py            ← til fayllarini yuklash va tekshirish, t(lang, key)
 │   ├── keyboards.py       ← tugmalar (menyu)
+│   ├── middlewares/
+│   │   ├── __init__.py
+│   │   └── language.py    ← har xabarda foydalanuvchi tilini aniqlaydi
 │   ├── db/
 │   │   ├── __init__.py
 │   │   ├── database.py    ← SQLite ulanishi va migratsiyalar
@@ -36,6 +39,7 @@ Kurs-bot/
 │   ├── handlers/
 │   │   ├── __init__.py
 │   │   ├── start.py       ← /start buyrug'i
+│   │   ├── language.py    ← /til, /language, til tugmalari
 │   │   ├── help.py        ← "Yordam" tugmasi va /help
 │   │   ├── rates.py       ← "Kurslar" tugmasi
 │   │   ├── converter.py   ← hisoblash
@@ -60,6 +64,7 @@ Kurs-bot/
 │   ├── test_locales.py    ← til fayllari bir xilligi, buzilgan fayllar
 │   ├── test_i18n_formatting.py ← son/sana/so'm har tilda
 │   ├── test_database.py   ← migratsiya, til saqlanishi
+│   ├── test_language.py   ← til tanlash: middleware, to'liq oqim
 │   └── test_config.py     ← DB_PATH
 ├── locales/               ← 4 tildagi matnlar (uz_latn, uz_cyrl, ru, en).toml
 ├── data/                  ← kursbot.db (Git'ga yuklanmaydi)
@@ -401,23 +406,25 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
     (botning qayta ishga tushishi), migratsiya ikki marta ishlasa xato bermaydi,
     xato bergan migratsiya iz qoldirmaydi; **256 passed**
   - commit: `Add SQLite storage for user language`
-- [ ] **8.3 Til tanlash:** middleware, `/start` dagi til so'rovi, `/til`, `/language`,
+- [x] **8.3 Til tanlash:** middleware, `/start` dagi til so'rovi, `/til`, `/language`,
   "🌐 Til" tugmasi, Telegram tilidan taxmin qilish
   - [x] `bot/i18n.py`: `guess_language(telegram_code)` (ru→ru, en→en, boshqasi→uz_latn)
-        — yozilgan, commit qilinmagan
-  - [x] `bot/db/users.py`: tilni xotirada keshlash (`_languages`), bazaga yozilgandan
-        keyin kesh yangilanadi — yozilgan, commit qilinmagan
-  - [ ] `guess_language` va kesh uchun testlar
-  - [ ] `bot/middlewares/language.py`: har xabarda `lang` va `users` ni handler'ga beradi
-        (bazada yo'q bo'lsa `guess_language`, `needs_language=True`)
-  - [ ] `bot/handlers/language.py`: til tanlash inline tugmalari (CallbackData),
-        `/start` birinchi marta til so'raydi (4 tildagi `language.prompt` birga),
-        `/til`, `/language`, "🌐" menyu tugmasi; tanlangach `language.changed`
-  - [ ] `main.py`: bazani ochish/yopish, middleware'ni ulash, `/til` va `/language`
-        buyruqlarini menyuga qo'shish
-  - [ ] `keyboards.py`: menyuga "🌐 Til" tugmasi
-  - testlar: tanlangan til bazaga yoziladi va keyingi xabarda ishlatiladi
+  - [x] `bot/db/users.py`: tilni xotirada keshlash, bazaga yozilgandan keyin yangilanadi
+  - [x] `bot/middlewares/language.py`: har xabar/tugmada handler'ga `lang`,
+        `lang_chosen`, `users` beradi (outer middleware: filtrlardan oldin)
+  - [x] `bot/handlers/language.py`: `/til`, `/language`, "🌐" tugmasi (4 tildagi
+        matni ham taniladi) → til tugmalari; tanlov saqlanadi, so'rov o'chiriladi;
+        birinchi marta salom, keyin `language.changed`; soxta kod rad etiladi
+  - [x] `start.py`: til tanlanmagan bo'lsa 4 tilda so'raydi, aks holda shu tilda salom
+  - [x] `main.py`: `create_dispatcher()`, baza ochiladi/yopiladi, Telegram buyruqlar
+        menyusi har tilda (uz → `/til`, ru/en → `/language`)
+  - [x] `keyboards.py`: menyuga "🌐 Til", `language_menu()`, `LanguageChoice`
+  - qaror: asosiy menyu tugmalari hozircha o'zbekcha (handler'lar ularni 8.4 gacha
+    faqat o'zbekcha taniydi); tanlangan tilda: til so'rovi, tasdiq, salom
+  - testlar (Dispatcher orqali to'liq oqim): tanlangan til bazaga yoziladi va keyingi
+    xabarda ishlatiladi, bot qayta ishga tushganda ham; **281 passed**
   - commit: `Add language selection`
+  - [ ] foydalanuvchi Telegram'da tekshiradi
 - [ ] **8.4 Barcha handler'lar tarjimada:** start, help, rates, converter, fallback,
   errors; `MenuButton` filtri
   - testlar: menyu tugmasi 4 tilda taniladi, javoblar tanlangan tilda
@@ -434,13 +441,12 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
 
 ## Keyingi sessiya uchun (2026-12-11 holati)
 
-**Tugadi:** 1–7-bosqichlar (v1.0, GitHub'da), 8.1 (tarjima tizimi), 8.2 (baza).
-Oxirgi commit'lar: `331a708` 8.1, `ad7589e` kirill tuzatishlari, `97f9c04` 8.2.
-Testlar: **256 passed**. GitHub'ga v1.0 dan keyin hech narsa yuklanmagan (8.6 da yuklanadi).
+**Tugadi:** 1–7-bosqichlar (v1.0, GitHub'da), 8.1 (tarjima tizimi), 8.2 (baza),
+8.3 (til tanlash). Testlar: **281 passed**.
+GitHub'ga v1.0 dan keyin hech narsa yuklanmagan (8.6 da yuklanadi).
 
-**Keyingi qadam:** 8.3 ni davom ettirish (yuqoridagi `[ ]` bandlar).
-Ishchi papkada commit qilinmagan 2 ta o'zgarish bor: `bot/i18n.py` (`guess_language`)
-va `bot/db/users.py` (kesh). Testlar ular bilan o'tadi; 8.3 commit'iga kiradi.
+**Keyingi qadam:** foydalanuvchi 8.3 ni Telegram'da tekshiradi, keyin 8.4
+(barcha handler'lar tarjimada, `MenuButton` filtri, `main_menu(lang)`).
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
 - `[format] months` = `январь февраль ... декабрь` (`ь` bilan) — 101-qator;

@@ -4,22 +4,26 @@ from aiogram import Router, html
 from aiogram.filters import CommandStart
 from aiogram.types import Message
 
-from bot.keyboards import main_menu
+from bot.i18n import t
+from bot.keyboards import language_menu, language_prompt, main_menu
 
 router = Router(name="start")
 
 
-@router.message(CommandStart())
-async def cmd_start(message: Message) -> None:
-    """Foydalanuvchini kutib oladi va bot nima qila olishini aytadi."""
-    name = message.from_user.first_name if message.from_user else "do'stim"
-
+async def send_greeting(message: Message, lang: str, name: str) -> None:
+    """Salom va asosiy menyu (til tanlangandan keyin ham ishlatiladi)."""
     await message.answer(
-        f"Assalomu alaykum, {html.bold(html.quote(name))}! 👋\n\n"
-        "Men O'zbekiston Markaziy banki kurslarini ko'rsatuvchi botman.\n\n"
-        "Men nimalar qila olaman:\n"
-        "💵 USD, EUR va RUB kurslarini ko'rsataman\n"
-        "🔄 So'mni valyutaga va valyutani so'mga hisoblayman\n\n"
-        "Quyidagi tugmalardan birini tanlang 👇",
+        t(lang, "start.greeting", name=html.bold(html.quote(name))),
         reply_markup=main_menu(),
     )
+
+
+@router.message(CommandStart())
+async def cmd_start(message: Message, lang: str, lang_chosen: bool) -> None:
+    """Birinchi marta: til so'raydi. Keyin: tanlangan tilda kutib oladi."""
+    if not lang_chosen:
+        await message.answer(language_prompt(), reply_markup=language_menu())
+        return
+
+    name = message.from_user.first_name if message.from_user else "🙂"
+    await send_greeting(message, lang, name)

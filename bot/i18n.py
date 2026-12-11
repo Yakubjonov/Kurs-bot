@@ -104,6 +104,19 @@ def t(lang: str, key: str, **params: object) -> str:
     return _TEXTS[lang][key].format(**params)
 
 
+def guess_language(telegram_code: str | None) -> str:
+    """Telegram ilovasi tilidan taxmin: "ru" -> ru, "en-US" -> en, boshqasi -> uz_latn.
+
+    Telegram lotin va kirill o'zbekchani ajratmaydi ("uz"), shuning uchun lotin olinadi.
+    """
+    code = (telegram_code or "").lower()
+    if code.startswith("ru"):
+        return "ru"
+    if code.startswith("en"):
+        return "en"
+    return DEFAULT_LANGUAGE
+
+
 def translations(key: str) -> dict[str, str]:
     """Bitta kalitning barcha tillardagi matni: {"uz_latn": ..., "ru": ...}."""
     return {lang: _TEXTS[lang][key] for lang in LANGUAGES}
