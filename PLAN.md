@@ -375,7 +375,8 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
   - `[format]` bo'limi: o'zgaruvchilar tillarda har xil, `" "` qiymati ruxsat etilgan
   - handler'lar hali eski matnlarda (8.4 da o'tadi); **242 passed**
   - commit: `Add locale files and translation helper`
-  - [ ] foydalanuvchi `uz_cyrl.toml` imlosini tekshiradi
+  - [x] foydalanuvchi `uz_cyrl.toml` imlosini tekshirdi: oy nomlari `ь` bilan
+        (январь...), misolda `1000 рубль`; parser `рубл`/`рубль` ikkalasini taniydi (test)
 - [ ] **8.2 Baza:** `bot/db/`, migratsiyalar, `users` jadvali, `aiosqlite`
   (Python 3.14 bilan moslik tekshiriladi), `data/` → `.gitignore`
   - testlar: til saqlanadi, bazani yopib qayta ochganda ham saqlanib qoladi

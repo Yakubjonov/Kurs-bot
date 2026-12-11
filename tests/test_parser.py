@@ -96,6 +96,8 @@ def test_number_formats(text: str, expected: str) -> None:
         ("1000 rubl", "1000", RUB),
         ("1000 руб", "1000", RUB),
         ("1000 рублей", "1000", RUB),
+        ("1000 рубль", "1000", RUB),  # o'zbek kirill: ь bilan
+        ("1000 рубл", "1000", RUB),   # ь siz ham
         ("1000₽", "1000", RUB),
         # So'm aniq yozilgan
         ("100 000 so'm", "100000", UZS),
