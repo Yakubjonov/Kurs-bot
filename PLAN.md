@@ -85,9 +85,14 @@ Kurs-bot/
 
 ## 4-bosqich: menyu
 
-- [ ] `bot/keyboards.py`: "💵 Kurslar", "🔄 Hisoblash", "ℹ️ Yordam" tugmalari
-- [ ] Tekshiruv: `/start` dan keyin tugmalar chiqadi
-- [ ] Commit: `Add main menu keyboard`
+- [x] `bot/keyboards.py`: "💵 Kurslar", "🔄 Hisoblash", "ℹ️ Yordam" tugmalari
+      (tugma matnlari o'zgarmaslarda: `BTN_RATES`, `BTN_CONVERT`, `BTN_HELP`)
+- [x] `/start` javobiga menyu qo'shildi
+- [x] `bot/handlers/help.py`: "ℹ️ Yordam" tugmasi va `/help` buyrug'i
+- [x] `main.py`: Telegram "Menu" ro'yxati (`/start`, `/help`)
+- [x] Tekshiruv: bot yangi kod bilan xatosiz ishga tushadi
+- [ ] Tekshiruv: `/start` dan keyin tugmalar chiqadi, "Yordam" ishlaydi (foydalanuvchi tasdiqlaydi)
+- [x] Commit: `Add main menu keyboard`
 
 ## 5-bosqich: kurslarni olish
 

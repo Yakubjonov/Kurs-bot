@@ -12,12 +12,19 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramUnauthorizedError
+from aiogram.types import BotCommand
 from aiogram.utils.token import TokenValidationError
 
 from bot.config import ConfigError, load_config
 from bot.handlers import get_routers
 
 logger = logging.getLogger(__name__)
+
+# Telegram'dagi "Menu" tugmasida ko'rinadigan buyruqlar
+BOT_COMMANDS = [
+    BotCommand(command="start", description="Botni ishga tushirish"),
+    BotCommand(command="help", description="Yordam"),
+]
 
 
 async def main() -> None:
@@ -31,6 +38,7 @@ async def main() -> None:
     dp.include_routers(*get_routers())
 
     logger.info("Bot ishga tushmoqda...")
+    await bot.set_my_commands(BOT_COMMANDS)
     await dp.start_polling(bot)
 
 

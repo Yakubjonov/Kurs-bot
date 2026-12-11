@@ -4,6 +4,8 @@ from aiogram import Router, html
 from aiogram.filters import CommandStart
 from aiogram.types import Message
 
+from bot.keyboards import main_menu
+
 router = Router(name="start")
 
 
@@ -17,5 +19,7 @@ async def cmd_start(message: Message) -> None:
         "Men O'zbekiston Markaziy banki kurslarini ko'rsatuvchi botman.\n\n"
         "Men nimalar qila olaman:\n"
         "💵 USD, EUR va RUB kurslarini ko'rsataman\n"
-        "🔄 So'mni valyutaga va valyutani so'mga hisoblayman"
+        "🔄 So'mni valyutaga va valyutani so'mga hisoblayman\n\n"
+        "Quyidagi tugmalardan birini tanlang 👇",
+        reply_markup=main_menu(),
     )
