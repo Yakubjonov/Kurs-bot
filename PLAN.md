@@ -76,10 +76,12 @@ Kurs-bot/
 
 ## 3-bosqich: eng oddiy ishlaydigan bot
 
-- [ ] `bot/config.py`: tokenni `.env` dan o'qish
-- [ ] `main.py` va `bot/handlers/start.py`: bot `/start` ga javob beradi
-- [ ] Tekshiruv: Telegram'da `/start` yozib ko'rish
-- [ ] Commit: `Add /start command handler`
+- [x] `bot/config.py`: tokenni `.env` dan o'qish (token bo'sh bo'lsa, tushunarli xato)
+- [x] `main.py` va `bot/handlers/start.py`: bot `/start` ga javob beradi
+- [x] Tekshiruv: noto'g'ri token bilan tushunarli xato chiqadi
+- [x] Tekshiruv: haqiqiy token bilan Telegram'ga ulanadi (@uzkurs_test_bot)
+- [ ] Tekshiruv: Telegram'da `/start` yozib ko'rish (foydalanuvchi tasdiqlaydi)
+- [x] Commit: `Add /start command handler`
 
 ## 4-bosqich: menyu
 
