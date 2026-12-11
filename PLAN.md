@@ -438,11 +438,25 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
   - testlar: menyu tugmasi 4 tilda taniladi, javoblar tanlangan tilda, eski menyu
     tugmasi yangi tilda javob beradi, har bir parser xatosining matni bor; **360 passed**
   - commit: `Translate all bot replies`
-  - [ ] foydalanuvchi Telegram'da tekshiradi
-- [ ] **8.5 Parser:** kirillcha o'zbek va inglizcha so'zlar, chegarani qayta o'lchash
+  - [x] foydalanuvchi Telegram'da tekshirdi: ishlaydi
+- [x] **8.5 Parser:** kirillcha o'zbek va inglizcha so'zlar, chegarani qayta o'lchash
+  - o'lchov: kirillcha o'zbek 12/12 allaqachon ishlardi (so'z avval lotinga o'giriladi),
+    inglizcha 5/19 → lug'at to'ldirilgach 31/31
+  - yangi so'zlar: savol `how much many what in`, to'ldiruvchi `is are convert`,
+    `thousand(s) millions billion(s)`, `ruble rouble soum` (+ `roubl`, `soum` prefikslari),
+    qo'shimcha `-s`
+  - yangi qoida: savol so'zidan keyin, sondan OLDIN kelgan valyuta so'ralgan
+    (`how many dollars is 100 thousand`)
+  - topilgan xato: `billion` → `million`, `trillion`/`zillion` → `million` (imlo xatosi
+    deb). Yechim: imlo xatosi faqat **birinchi harfi bir xil** so'zlar orasida qidiriladi
+  - chegara qayta o'lchandi, **80 qoladi**: kerakli eng pasti `dolr` 80, zararli
+    begonalarning eng yuqorisi `milliy` 76,9 (80 dan yuqorilar zararsiz: savol/to'ldiruvchi
+    so'zga yoki shu ma'nodagi so'zga tushadi; `billing` → billion 85,7 qabul qilindi)
+  - test: til fayllaridagi har bir `<code>` namunani parser tushunadi
   - testlar: `100 минг неча доллар`, `1,5 млн қанча евро`, `100 доллар неча сўм`,
-    `how much is 100 dollars in som`, `100 thousand in euros`, `2 million soum`
+    `how much is 100 dollars in som`, `100 thousand in euros`, `2 million soum`; **410 passed**
   - commit: `Teach parser Uzbek Cyrillic and English words`
+  - [ ] foydalanuvchi Telegram'da tekshiradi
 - [ ] **8.6 Yakunlash:** README (3 tilda) "4 tilda ishlaydi" bo'limi, Telegram'da
   to'liq tekshiruv, GitHub'ga yuklash
   - commit: `Document multilingual support`
@@ -452,12 +466,12 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
 ## Keyingi sessiya uchun (2026-12-11 holati)
 
 **Tugadi:** 1–7-bosqichlar (v1.0, GitHub'da), 8.1 (tarjima tizimi), 8.2 (baza),
-8.3 (til tanlash), 8.4 (barcha javoblar tarjimada). Testlar: **360 passed**.
+8.3 (til tanlash), 8.4 (barcha javoblar tarjimada), 8.5 (parser: kirillcha
+o'zbek va inglizcha). Testlar: **410 passed**.
 GitHub'ga v1.0 dan keyin hech narsa yuklanmagan (8.6 da yuklanadi).
 
-**Keyingi qadam:** foydalanuvchi 8.4 ni Telegram'da tekshiradi, keyin 8.5
-(parser: kirillcha o'zbek va inglizcha so'zlar). Hozir inglizcha misollar
-(`100k UZS in dollars`) hali tushunilmaydi: 8.5 da tuzatiladi.
+**Keyingi qadam:** foydalanuvchi 8.5 ni Telegram'da tekshiradi, keyin 8.6
+(README 3 tilda, to'liq tekshiruv, GitHub'ga yuklash).
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
 - `[format] months` = `январь февраль ... декабрь` (`ь` bilan) — 101-qator;

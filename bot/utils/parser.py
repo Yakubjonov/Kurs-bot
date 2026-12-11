@@ -6,6 +6,8 @@ Misollar:
     parse_amount("100 $")                  -> 100, manba: USD
     parse_amount("100 ming necha dollar")  -> 100000, so'ralgan: USD
     parse_amount("100 dolar necha som")    -> 100, manba: USD, so'ralgan: UZS
+    parse_amount("100 минг неча доллар")   -> 100000, so'ralgan: USD (kirill -> lotin)
+    parse_amount("100 dollars in euros")   -> 100, manba: USD, so'ralgan: EUR
 
 Ajratgich qoidasi: nuqta yoki verguldan keyin roppa-rosa 3 ta raqam kelsa,
 bu ming ajratgich ("100.000" = 100 000), aks holda kasr ("1.5" = 1,5).
@@ -13,7 +15,7 @@ bu ming ajratgich ("100.000" = 100 000), aks holda kasr ("1.5" = 1,5).
 So'zlarni tanish tartibi (hammasi lotin yozuvida: "млн" -> "mln"):
     1. aniq moslik:            "mln", "necha"
     2. boshlanishi bo'yicha:   "dollarga", "долларов" (faqat valyutalar)
-    3. imlo xatosi (rapidfuzz): "dolar", "mng", "evro"
+    3. imlo xatosi (rapidfuzz): "dolar", "mng", "thousnd" (birinchi harf mos bo'lishi shart)
 """
 
 import re
@@ -56,50 +58,69 @@ _BILLION = Decimal(1_000_000_000)
 # Taniladigan so'zlar. Kalitlar LOTIN yozuvida va apostrofsiz:
 # "so'm" -> "som", "минг" -> "ming", "тысяч" -> "tysyach".
 WORDS: dict[str, Meaning] = {
-    # So'ralgan valyutani bildiruvchi so'zlar
+    # Savol so'zlari: keyingi valyuta so'ralgan ("necha dollar", "in euros")
     **dict.fromkeys(
-        ("necha", "nechi", "qancha", "skolko", "v", "to"), Meaning(WordKind.TARGET)
+        (
+            "necha", "nechi", "qancha",          # o'zbekcha (kirillcha ham: "неча" -> "necha")
+            "skolko", "v",                       # ruscha
+            "to", "in", "how", "much", "many", "what",  # inglizcha
+        ),
+        Meaning(WordKind.TARGET),
     ),
     # E'tiborsiz qoldiriladigan so'zlar
-    **dict.fromkeys(("boladi", "qilsa", "budet"), Meaning(WordKind.FILLER)),
+    **dict.fromkeys(
+        ("boladi", "qilsa", "budet", "is", "are", "convert"), Meaning(WordKind.FILLER)
+    ),
     # Ko'paytuvchilar
     **dict.fromkeys(
-        ("k", "ming", "tys", "tysyach", "tysyacha", "tysyachi"),
+        ("k", "ming", "tys", "tysyach", "tysyacha", "tysyachi", "thousand", "thousands"),
         Meaning(WordKind.MULTIPLIER, multiplier=_THOUSAND),
     ),
     **dict.fromkeys(
-        ("mln", "million", "milliona", "millionov"),
+        ("mln", "million", "milliona", "millionov", "millions"),
         Meaning(WordKind.MULTIPLIER, multiplier=_MILLION),
     ),
     **dict.fromkeys(
-        ("mlrd", "milliard"), Meaning(WordKind.MULTIPLIER, multiplier=_BILLION)
+        ("mlrd", "milliard", "billion", "billions"),
+        Meaning(WordKind.MULTIPLIER, multiplier=_BILLION),
     ),
     # Valyutalar
     **dict.fromkeys(("dollar", "usd"), Meaning(WordKind.CURRENCY, currency=USD)),
     **dict.fromkeys(
         ("euro", "evro", "yevro", "eur"), Meaning(WordKind.CURRENCY, currency=EUR)
     ),
-    **dict.fromkeys(("rubl", "rub"), Meaning(WordKind.CURRENCY, currency=RUB)),
-    **dict.fromkeys(("som", "sum", "uzs"), Meaning(WordKind.CURRENCY, currency=UZS)),
+    **dict.fromkeys(
+        ("rubl", "rub", "ruble", "rouble"), Meaning(WordKind.CURRENCY, currency=RUB)
+    ),
+    **dict.fromkeys(
+        ("som", "sum", "uzs", "soum"), Meaning(WordKind.CURRENCY, currency=UZS)
+    ),
 }
 
-# Valyuta so'zining boshlanishi: "dollarga", "долларов" (dollarov), "рублей" (rubley).
+# Valyuta so'zining boshlanishi: "dollarga", "долларов" (dollarov), "рублей" (rubley),
+# "dollars", "euros", "roubles", "soums".
 # RUB uchun "rub" emas, "rubl": aks holda "rubob" (cholg'u) ham rubl bo'lib qoladi.
 CURRENCY_PREFIXES: dict[str, tuple[str, ...]] = {
     USD: ("dollar", "doll", "usd"),
     EUR: ("eur", "evro", "yevro"),
-    RUB: ("rubl",),
-    UZS: ("som", "sum", "uzs"),
+    RUB: ("rubl", "roubl"),
+    UZS: ("som", "sum", "uzs", "soum"),
 }
 
 CURRENCY_SYMBOLS = {"$": USD, "€": EUR, "₽": RUB}
 
 # Imlo xatosi qidirilganda shu qo'shimchalarsiz variant ham solishtiriladi
-# ("dolarga" -> "dolar", "доларов" -> "dolar")
-SUFFIXES = ("gacha", "dan", "ga", "ni", "da", "ov", "ey", "a", "i", "u")
+# ("dolarga" -> "dolar", "доларов" -> "dolar", "thousnds" -> "thousnd")
+SUFFIXES = ("gacha", "dan", "ga", "ni", "da", "ov", "ey", "a", "i", "u", "s")
 
-# Imlo xatosi uchun solishtiriladigan so'zlar: faqat yetarlicha uzunlari
+# Imlo xatosi uchun solishtiriladigan so'zlar: faqat yetarlicha uzunlari,
+# birinchi harfi bo'yicha guruhlangan. Birinchi harf mos kelishi SHART: aks holda
+# "trillion" -> "million", "billion" -> "million" bo'lib, summa 1000 marta xato chiqardi.
+# Odamlar odatda so'z o'rtasida xato qiladi (dolar, thousnd, milion), boshida emas.
 _FUZZY_WORDS = [word for word in WORDS if len(word) >= FUZZY_MIN_WORD]
+_FUZZY_BY_LETTER: dict[str, list[str]] = {}
+for _word in _FUZZY_WORDS:
+    _FUZZY_BY_LETTER.setdefault(_word[0], []).append(_word)
 
 
 class ErrorKind(Enum):
@@ -174,7 +195,10 @@ def _fuzzy_match(word: str) -> str | None:
         if len(candidate) < FUZZY_MIN_INPUT:
             continue
         found = process.extractOne(
-            candidate, _FUZZY_WORDS, scorer=fuzz.ratio, score_cutoff=FUZZY_THRESHOLD
+            candidate,
+            _FUZZY_BY_LETTER.get(candidate[0], []),
+            scorer=fuzz.ratio,
+            score_cutoff=FUZZY_THRESHOLD,
         )
         if found and (best is None or found[1] > best[1]):
             best = (found[0], found[1])
@@ -280,7 +304,8 @@ def parse_amount(text: str) -> ParsedAmount:
     mentions: list[_Mention] = []
     multipliers: list[Decimal] = []
     unknown: list[str] = []
-    asking = False  # sondan keyin savol so'zi ("necha", "в") uchradimi
+    asking = False    # sondan keyin savol so'zi ("necha", "в", "in") uchradimi
+    question = False  # umuman savol so'zi uchradimi (sondan oldin ham)
 
     for token in _TOKENS.finditer(normalized):
         if token["number"]:
@@ -296,13 +321,18 @@ def parse_amount(text: str) -> ParsedAmount:
         if meaning is None:
             unknown.append(word)
         elif meaning.kind is WordKind.TARGET:
-            # "сколько будет 100 долларов": sondan oldingi savol so'zi manbani o'zgartirmaydi
+            # "сколько будет 100 долларов": sondan oldingi savol so'zi sondan
+            # keyingi valyutani so'ralgan qilmaydi (u manba)
             asking = asking or bool(numbers)
+            question = True
         elif meaning.kind is WordKind.MULTIPLIER:
             multipliers.append(meaning.multiplier)
         elif meaning.kind is WordKind.CURRENCY:
             has_ga = to_latin(word).endswith("ga")
-            mentions.append(_Mention(meaning.currency, asking, has_ga))
+            # "how many dollars is 100 thousand": savol so'zidan keyin, sondan
+            # OLDIN kelgan valyuta ham so'ralgan
+            asked = asking or (question and not numbers)
+            mentions.append(_Mention(meaning.currency, asked, has_ga))
         # WordKind.FILLER: e'tiborsiz qoldiramiz
 
     if not numbers:

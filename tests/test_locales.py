@@ -1,10 +1,12 @@
 """locales/ til fayllari va bot/i18n.py uchun testlar."""
 
+import re
 import shutil
 from pathlib import Path
 
 import pytest
 
+from bot.utils.parser import parse_amount
 from bot.i18n import (
     DEFAULT_LANGUAGE,
     LANGUAGES,
@@ -88,6 +90,21 @@ def test_every_text_can_be_formatted() -> None:
         for key, text in TEXTS[lang].items():
             params = {name: 1 for name in placeholders(text)}
             t(lang, key, **params)
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_every_example_in_texts_is_understood(lang: str) -> None:
+    """Matnlardagi <code>namuna</code> larni bot o'zi tushunishi shart:
+    foydalanuvchi ularni ko'chirib yuboradi."""
+    examples = [
+        example
+        for key, text in TEXTS[lang].items()
+        for example in re.findall(r"<code>(.*?)</code>", text)
+        if not example.startswith("/")  # buyruqlar summa emas
+    ]
+    assert examples, "namunalar topilmadi"
+    for example in examples:
+        parse_amount(example)  # ParseError chiqsa, test yiqiladi va namunani ko'rsatadi
 
 
 # --- t() va translations() ----------------------------------------------------

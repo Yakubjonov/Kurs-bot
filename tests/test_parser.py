@@ -15,8 +15,10 @@ from bot.utils.parser import (
     UZS,
     ErrorKind,
     ParseError,
+    ParsedAmount,
     classify_word,
     parse_amount,
+    to_latin,
 )
 
 
@@ -264,6 +266,9 @@ def test_typos_in_question_words(text: str, target: str) -> None:
         "ewro",     # 75 ball: chegaradan past (ataylab)
         "dala",
         "minus",
+        "trillion",  # 87,5 ball "million" bilan: birinchi harf qoidasi to'xtatadi
+        "zillion",   # 85,7 ball "million" bilan
+        "eruo",      # 75 ball "euro" bilan: harflar o'rni almashgan, chegaradan past
     ],
 )
 def test_similar_words_are_not_overmatched(word: str) -> None:
@@ -276,3 +281,83 @@ def test_similar_words_are_not_overmatched(word: str) -> None:
 def test_fuzzy_threshold_value() -> None:
     """Chegara o'zgarsa, yuqoridagi chegaraviy testlarni qayta ko'rib chiqish kerak."""
     assert FUZZY_THRESHOLD == 80
+
+
+# --- Kirillcha o'zbek ----------------------------------------------------------
+# Parser so'zlarni avval lotinga o'giradi ("қанча" -> "qancha"), shuning uchun
+# alohida kirillcha lug'at kerak emas: bu testlar shuni kafolatlaydi.
+
+@pytest.mark.parametrize(
+    ("text", "amount", "source", "target"),
+    [
+        ("100 минг неча доллар", "100000", None, USD),
+        ("1,5 млн қанча евро", "1500000", None, EUR),
+        ("100 доллар неча сўм", "100", USD, UZS),
+        ("100 доллар неча сўм бўлади", "100", USD, UZS),
+        ("50 евро қанча сўм бўлади", "50", EUR, UZS),
+        ("1000 рубль неча сўм", "1000", RUB, UZS),
+        ("100 минг сўм неча рубль", "100000", UZS, RUB),
+        ("100 минг сўмга неча доллар", "100000", UZS, USD),
+        ("100 долларни сўмга", "100", USD, UZS),
+        ("100 доллар қилса неча сўм", "100", USD, UZS),
+        ("2 млрд сўм", "2000000000", UZS, None),
+        ("1 миллион сўм", "1000000", UZS, None),
+        ("100 долар неча сўм", "100", USD, UZS),  # imlo xatosi kirillda ham
+    ],
+)
+def test_uzbek_cyrillic(text: str, amount: str, source: str | None, target: str | None) -> None:
+    assert parse_amount(text) == ParsedAmount(Decimal(amount), source, target)
+
+
+@pytest.mark.parametrize(
+    ("word", "latin"),
+    [("минг", "ming"), ("неча", "necha"), ("қанча", "qancha"), ("сўм", "som"),
+     ("бўлади", "boladi"), ("ҳисоб", "hisob"), ("ғалла", "galla")],
+)
+def test_uzbek_cyrillic_letters_to_latin(word: str, latin: str) -> None:
+    assert to_latin(word) == latin
+
+
+# --- Inglizcha -------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    ("text", "amount", "source", "target"),
+    [
+        ("how much is 100 dollars in som", "100", USD, UZS),
+        ("100 thousand in euros", "100000", None, EUR),
+        ("2 million soum", "2000000", UZS, None),
+        ("100k UZS in dollars", "100000", UZS, USD),
+        ("100 dollars in euros", "100", USD, EUR),
+        ("100 dollars to UZS", "100", USD, UZS),
+        ("1.5 million", "1500000", None, None),
+        ("250k", "250000", None, None),
+        ("what is 100 euros in rubles", "100", EUR, RUB),
+        ("1000 roubles", "1000", RUB, None),
+        ("2 billion sum", "2000000000", UZS, None),
+        ("100 usd in uzs", "100", USD, UZS),
+        ("convert 100 dollars to euros", "100", USD, EUR),
+        ("100 soums in dollars", "100", UZS, USD),
+        ("3 thousand rubles", "3000", RUB, None),
+        ("100,000 UZS in dollars", "100000", UZS, USD),  # ingliz ming ajratgichi
+        # Valyuta savol so'zidan keyin, sondan OLDIN: u so'ralgan valyuta
+        ("how many dollars is 100 thousand", "100000", None, USD),
+        ("how many dollars is 100 thousand soum", "100000", UZS, USD),
+        # Imlo xatolari
+        ("100 thousnd in dolars", "100000", None, USD),
+        ("1 bilion soum", "1000000000", UZS, None),
+        ("2 milion", "2000000", None, None),
+    ],
+)
+def test_english(text: str, amount: str, source: str | None, target: str | None) -> None:
+    assert parse_amount(text) == ParsedAmount(Decimal(amount), source, target)
+
+
+def test_billion_is_not_read_as_million() -> None:
+    """Avval "billion" lug'atda yo'q edi va imlo xatosi sifatida "million" ga tushardi."""
+    assert parse_amount("2 billion").amount == Decimal(2_000_000_000)
+
+
+def test_question_word_before_number_keeps_currency_after_number_as_source() -> None:
+    """"сколько будет 100 долларов": dollar so'ralgan emas, berilgan valyuta."""
+    assert parse_amount("сколько будет 100 долларов") == ParsedAmount(Decimal(100), USD, None)
+    assert parse_amount("how much is 100 dollars") == ParsedAmount(Decimal(100), USD, None)
