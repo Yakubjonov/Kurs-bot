@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 6-bosqich
+> **Hozirgi bosqich:** 7-bosqich
 
 ---
 
@@ -33,7 +33,9 @@ Kurs-bot/
 │   │   ├── start.py       ← /start buyrug'i
 │   │   ├── help.py        ← "Yordam" tugmasi va /help
 │   │   ├── rates.py       ← "Kurslar" tugmasi
-│   │   └── converter.py   ← hisoblash
+│   │   ├── converter.py   ← hisoblash
+│   │   ├── fallback.py    ← noma'lum buyruq, stiker, eski tugma
+│   │   └── errors.py      ← kutilmagan xatolar
 │   ├── services/
 │   │   ├── __init__.py
 │   │   └── cbu_api.py     ← cbu.uz dan kurslarni olish
@@ -47,7 +49,9 @@ Kurs-bot/
 │   ├── test_parser.py     ← parser.py uchun pytest testlari
 │   ├── test_formatting.py ← formatting.py uchun testlar
 │   ├── test_converter.py  ← hisoblash va javob ko'rinishi
-│   └── test_unrecognized.py ← log fayli
+│   ├── test_unrecognized.py ← log fayli
+│   ├── test_cbu_api.py    ← kesh, qayta urinish, eski kurslar
+│   └── test_handlers.py   ← handler'lar Telegram'siz
 ├── logs/                  ← unrecognized.log (Git'ga yuklanmaydi)
 ├── main.py                ← botni ishga tushiruvchi fayl
 ├── .env                   ← maxfiy token (Git'ga yuklanmaydi)
@@ -55,7 +59,9 @@ Kurs-bot/
 ├── .gitignore
 ├── requirements.txt
 ├── PLAN.md                ← shu fayl
-└── README.md
+├── README.md              ← o'zbekcha
+├── README.ru.md           ← ruscha
+└── README.en.md           ← inglizcha
 ```
 
 ---
@@ -193,9 +199,18 @@ Kurs-bot/
 - [x] Testlar: `test_parser.py` (yangi guruhlar), `test_converter.py`, `test_unrecognized.py`:
       **170 passed**
 - [x] Commit: `Make amount parser understand questions and typos`
+- [x] Tekshiruv: Telegram'da ishlaydi (foydalanuvchi tasdiqladi)
 
 ## 7-bosqich: yakunlash
 
-- [ ] Xatolarni boshqarish: cbu.uz ishlamasa, bot qulab tushmaydi va tushunarli xabar beradi
-- [ ] `README.md`: tavsif, ishga tushirish yo'riqnomasi, skrinshotlar
-- [ ] Yakuniy commit va GitHub'ga yuklash
+- [x] Xatolarni boshqarish:
+  - cbu.uz: 1 marta qayta urinish (kutish 8 s), sayt ishlamasa 24 soatgacha oxirgi kurslar
+  - `bot/handlers/errors.py`: umumiy xato ushlagich (logga yozadi, foydalanuvchiga xabar)
+  - `bot/handlers/fallback.py`: noma'lum buyruq, stiker/rasm, eski inline tugma
+  - Tugma ikki marta bosilganda `message is not modified` e'tiborsiz qoldiriladi
+- [x] Testlar: `test_cbu_api.py`, `test_handlers.py`: **190 passed**
+- [x] `README.md` (o'zbekcha), `README.ru.md`, `README.en.md`: tavsif, namunalar,
+      ishga tushirish, testlar, parser va chegara tanlovi, xatolarga chidamlilik
+- [ ] Skrinshotlar: Telegram'dan foydalanuvchi o'zi oladi (`docs/` papkasiga, ixtiyoriy)
+- [x] Commit: `Harden error handling and add README`
+- [ ] GitHub'ga yuklash (foydalanuvchi ruxsati bilan)

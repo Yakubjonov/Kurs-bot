@@ -17,6 +17,7 @@ from aiogram.utils.token import TokenValidationError
 
 from bot.config import BASE_DIR, ConfigError, load_config
 from bot.handlers import get_routers
+from bot.handlers.errors import on_error
 from bot.utils.unrecognized import setup_unrecognized_log
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,7 @@ async def main() -> None:
     )
     dp = Dispatcher()
     dp.include_routers(*get_routers())
+    dp.errors.register(on_error)  # barcha router'lardagi kutilmagan xatolar
 
     logger.info("Bot ishga tushmoqda...")
     await bot.set_my_commands(BOT_COMMANDS)

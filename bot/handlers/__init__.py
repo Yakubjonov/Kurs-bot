@@ -2,18 +2,20 @@
 
 from aiogram import Router
 
-from bot.handlers import converter, help, rates, start
+from bot.handlers import converter, fallback, help, rates, start
 
 
 def get_routers() -> list[Router]:
     """Botga ulanadigan router'lar ro'yxati (tartibi muhim).
 
-    converter har qanday matnni summa deb o'qiydi, shuning uchun u ENG OXIRIDA:
-    aks holda "💵 Kurslar" kabi tugma matnlari ham unga tushib qolardi.
+    converter har qanday matnni summa deb o'qiydi, shuning uchun u tugmalardan
+    keyin turadi: aks holda "💵 Kurslar" kabi tugma matnlari ham unga tushardi.
+    fallback esa qolgan hamma narsani ushlaydi, shuning uchun u ENG OXIRIDA.
     """
     return [
         start.router,
         help.router,
         rates.router,
         converter.router,
+        fallback.router,
     ]

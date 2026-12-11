@@ -4,6 +4,7 @@ import logging
 from decimal import Decimal, InvalidOperation
 
 from aiogram import F, Router, html
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery, Message
 
 from bot.keyboards import BTN_CONVERT, AmountChoice, amount_choice_menu
@@ -211,4 +212,9 @@ async def on_amount_choice(callback: CallbackQuery, callback_data: AmountChoice)
         target = None
     text = await build_result(amount, callback_data.currency, target)
     if isinstance(callback.message, Message):
-        await callback.message.edit_text(text)
+        try:
+            await callback.message.edit_text(text)
+        except TelegramBadRequest as error:
+            # Tugma ikki marta tez bosilsa, matn allaqachon shu: bu xato emas
+            if "message is not modified" not in str(error):
+                raise

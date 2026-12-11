@@ -21,10 +21,16 @@ CURRENCIES = ("USD", "EUR", "RUB")
 
 # Server User-Agent'ga qaraydi, shuning uchun bot o'zini aniq tanishtiradi
 HEADERS = {"User-Agent": "KursBot/1.0", "Accept": "application/json"}
-TIMEOUT = aiohttp.ClientTimeout(total=10)
+TIMEOUT = aiohttp.ClientTimeout(total=8)
 
 # Kurslar kuniga bir marta yangilanadi: 10 daqiqa xotirada saqlaymiz
 CACHE_SECONDS = 10 * 60
+
+# Sayt ishlamasa, shu muddatdan yangi bo'lgan oxirgi kurslar ishlatiladi
+STALE_LIMIT_SECONDS = 24 * 60 * 60
+
+# Birinchi urinish muvaffaqiyatsiz bo'lsa, shuncha kutib qayta urinamiz
+RETRY_DELAY_SECONDS = 1.0
 
 
 class CbuApiError(Exception):
@@ -86,26 +92,49 @@ async def _download() -> list[dict]:
     return data
 
 
-async def fetch_rates() -> dict[str, Rate]:
-    """USD, EUR va RUB kurslarini qaytaradi: {"USD": Rate, ...}.
+async def _fetch_fresh() -> dict[str, Rate]:
+    """Saytdan yangi kurslarni oladi; yuklab olish xatosida 1 marta qayta urinadi."""
+    try:
+        data = await _download()
+    except CbuApiError as error:
+        logger.warning("cbu.uz: 1-urinish muvaffaqiyatsiz (%s), qayta urinilmoqda", error)
+        await asyncio.sleep(RETRY_DELAY_SECONDS)
+        data = await _download()
 
-    Natija 10 daqiqa xotirada saqlanadi. Xato bo'lsa, CbuApiError chiqadi.
-    """
-    global _cache
-
-    if _cache is not None:
-        saved_at, rates = _cache
-        if time.monotonic() - saved_at < CACHE_SECONDS:
-            return rates
-
-    data = await _download()
     by_code = {item.get("Ccy"): item for item in data if isinstance(item, dict)}
 
     missing = [code for code in CURRENCIES if code not in by_code]
     if missing:
         raise CbuApiError(f"Javobda valyutalar yo'q: {', '.join(missing)}")
 
-    rates = {code: _parse_rate(by_code[code]) for code in CURRENCIES}
+    return {code: _parse_rate(by_code[code]) for code in CURRENCIES}
+
+
+async def fetch_rates() -> dict[str, Rate]:
+    """USD, EUR va RUB kurslarini qaytaradi: {"USD": Rate, ...}.
+
+    - Natija 10 daqiqa xotirada saqlanadi.
+    - Sayt ishlamasa, 24 soatdan yangi bo'lgan oxirgi kurslar qaytariladi.
+    - Ular ham bo'lmasa, CbuApiError chiqadi.
+    """
+    global _cache
+
+    age = time.monotonic() - _cache[0] if _cache is not None else None
+    if _cache is not None and age < CACHE_SECONDS:
+        return _cache[1]
+
+    try:
+        rates = await _fetch_fresh()
+    except CbuApiError:
+        if _cache is not None and age < STALE_LIMIT_SECONDS:
+            logger.warning(
+                "cbu.uz ishlamayapti, %d daqiqa oldingi kurslar ishlatildi",
+                age // 60,
+                exc_info=True,
+            )
+            return _cache[1]
+        raise
+
     _cache = (time.monotonic(), rates)
     logger.info("Kurslar yangilandi (%s)", rates["USD"].date.strftime("%d.%m.%Y"))
     return rates
