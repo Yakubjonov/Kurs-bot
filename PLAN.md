@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 5-bosqich
+> **Hozirgi bosqich:** 6-bosqich
 
 ---
 
@@ -109,7 +109,7 @@ Kurs-bot/
 - [x] Avval botsiz, alohida sinab ko'rish (`python -m bot.services.cbu_api`)
 - [x] `bot/handlers/rates.py`: "Kurslar" tugmasiga ulash (sayt ishlamasa, tushunarli xabar)
 - [x] Tekshiruv: bot yangi kod bilan xatosiz ishga tushadi
-- [ ] Tekshiruv: Telegram'da tugma bosilganda kurslar chiqadi (foydalanuvchi tasdiqlaydi)
+- [x] Tekshiruv: Telegram'da tugma bosilganda kurslar chiqadi (foydalanuvchi tasdiqladi)
 - [x] Commit: `Add CBU exchange rates service`
 
 ## 6-bosqich: "aqlli" hisoblash
