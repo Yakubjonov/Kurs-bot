@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 8-bosqich (v1.1, 4 til), 8.3 boshlangan (pastdagi "Keyingi sessiya uchun" ga qarang)
+> **Hozirgi bosqich:** v1.1 tugadi (8-bosqich, 4 til), GitHub'ga yuklangan
 
 ---
 
@@ -456,22 +456,27 @@ Mavjud qoida inglizcha yozuvga ham mos keladi.
   - testlar: `100 минг неча доллар`, `1,5 млн қанча евро`, `100 доллар неча сўм`,
     `how much is 100 dollars in som`, `100 thousand in euros`, `2 million soum`; **410 passed**
   - commit: `Teach parser Uzbek Cyrillic and English words`
-  - [ ] foydalanuvchi Telegram'da tekshiradi
-- [ ] **8.6 Yakunlash:** README (3 tilda) "4 tilda ishlaydi" bo'limi, Telegram'da
+  - [x] foydalanuvchi Telegram'da tekshirdi: ishlaydi
+- [x] **8.6 Yakunlash:** README (3 tilda) "4 tilda ishlaydi" bo'limi, Telegram'da
   to'liq tekshiruv, GitHub'ga yuklash
+  - README'lar qayta yozildi: tillar jadvali, har README'da o'z tilidagi namuna
+    (botning haqiqiy kodi bilan yasalgan), ko'p tillilik qanday ishlashi, yangi tuzilma,
+    410 test; "bot faqat o'zbekcha gapiradi" degan eski izohlar olib tashlandi
+  - README'dagi har bir misol summa parser'dan o'tkazib tekshirildi; `trillion` balli
+    87,5 emas, 80 ekani aniqlanib tuzatildi
+  - GitHub'ga yuklashdan oldin: `.env`, `data/`, `logs/` Git'da va tarixda yo'q
   - commit: `Document multilingual support`
 
 ---
 
 ## Keyingi sessiya uchun (2026-12-11 holati)
 
-**Tugadi:** 1–7-bosqichlar (v1.0, GitHub'da), 8.1 (tarjima tizimi), 8.2 (baza),
-8.3 (til tanlash), 8.4 (barcha javoblar tarjimada), 8.5 (parser: kirillcha
-o'zbek va inglizcha). Testlar: **410 passed**.
-GitHub'ga v1.0 dan keyin hech narsa yuklanmagan (8.6 da yuklanadi).
+**Tugadi:** v1.0 (1–7-bosqichlar) va v1.1 (8-bosqich: 4 tilli bot), ikkalasi ham
+GitHub'da. Testlar: **410 passed**.
 
-**Keyingi qadam:** foydalanuvchi 8.5 ni Telegram'da tekshiradi, keyin 8.6
-(README 3 tilda, to'liq tekshiruv, GitHub'ga yuklash).
+**Keyingi qadam:** yangi reja kerak. Bazada kelajak uchun joy tayyor:
+kurs ogohlantirishlari (`alerts`) va bank kurslari (`banks`, `bank_rates`) yangi
+migratsiyalar sifatida qo'shiladi.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
 - `[format] months` = `январь февраль ... декабрь` (`ь` bilan) — 101-qator;

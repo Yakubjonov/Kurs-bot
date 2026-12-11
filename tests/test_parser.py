@@ -266,7 +266,7 @@ def test_typos_in_question_words(text: str, target: str) -> None:
         "ewro",     # 75 ball: chegaradan past (ataylab)
         "dala",
         "minus",
-        "trillion",  # 87,5 ball "million" bilan: birinchi harf qoidasi to'xtatadi
+        "trillion",  # 80 ball "million" bilan: birinchi harf qoidasi to'xtatadi
         "zillion",   # 85,7 ball "million" bilan
         "eruo",      # 75 ball "euro" bilan: harflar o'rni almashgan, chegaradan past
     ],

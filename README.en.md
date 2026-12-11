@@ -3,59 +3,74 @@
 [O'zbekcha](README.md) · [Русский](README.ru.md) · **English**
 
 A Telegram bot that shows the official exchange rates of the Central Bank of Uzbekistan
-(cbu.uz) and converts amounts.
+(cbu.uz) and converts amounts. The bot speaks **4 languages**: Uzbek (Latin and Cyrillic),
+Russian and English.
 
-The bot understands amounts the way people actually type them: `100 ming necha dollar`,
-`1,5 млн qancha evro`, `100 dolar necha som`. It copes with typos and Russian words too.
-
-> The bot talks to users in Uzbek, so the reply examples below are in Uzbek.
+The bot understands amounts the way people actually type them: `100 thousand in dollars`,
+`how much is 100 dollars in som`, `100 ming necha dollar`, `1,5 млн сколько евро`.
+It copes with typos too.
 
 ## Features
 
-- **💵 Kurslar (Rates)**: today's official USD, EUR and RUB rates and the change since yesterday
-- **🔄 Hisoblash (Convert)**: so'm ↔ dollar, euro, rouble, and currency to currency
-- **Many number formats**: `100000`, `100 000`, `100.000`, `100,000`, `100 ming`,
-  `100 тыс`, `100k`, `1.5 mln`, `1,5 млн`
-- **Currency words and symbols**: `$`, `dollar`, `долл`, `€`, `yevro`, `евро`, `₽`, `rubl`,
-  `руб`, `so'm`, `сум`
-- **Asked currency**: for `100 ming necha dollar` ("how many dollars is 100 thousand"), the
-  main answer is in dollars
-- **Typos**: `dolar`, `dollr`, `evro`, `mng`, `mlн`, `milion`
-- **Ambiguous amounts**: for a bare `100`, the bot asks: "100 000 so'm", "100 $", "100 €"
-  or "100 so'm"?
-- **Transparency**: every reply starts with `📥 Siz kiritdingiz: ...` ("You entered: ..."),
-  so users see how the bot read their input
-- **Unrecognized messages** are written to `logs/unrecognized.log`, which shows which words
-  are worth adding to the vocabulary
+- **💵 Rates**: today's official USD, EUR and RUB rates and the change since yesterday
+- **🔄 Convert**: UZS ↔ dollar, euro, rouble, and currency to currency
+- **4 languages**: the first `/start` asks for a language; change it later with `/language`,
+  `/til` or the "🌐 Language" button. The choice is stored in a database
+- **Many number formats**: `100000`, `100 000`, `100.000`, `100,000`, `100k`, `100 thousand`,
+  `2 billion`, `100 ming`, `100 минг`, `100 тыс`, `1.5 mln`, `1,5 млн`
+- **Currency words and symbols**: `$`, `dollar`, `dollars`, `доллар`, `€`, `euro`, `euros`,
+  `евро`, `₽`, `ruble`, `roubles`, `рубль`, `руб`, `UZS`, `soum`, `so'm`, `сўм`, `сум`
+- **Asked currency**: for `100 thousand in dollars`, `100 ming necha dollar` or
+  `100 тыс сколько долларов`, the main answer is in dollars
+- **Typos**: `dolars`, `thousnd`, `milion`, `bilion`, `dollr`, `evro`, `mng`, `mlн`
+- **Ambiguous amounts**: for a bare `100`, the bot asks: "100,000 UZS", "100 $", "100 €"
+  or "100 UZS"?
+- **Transparency**: every reply starts with `📥 You entered: ...`, so users see how the bot
+  read their input
+- **Unrecognized messages** are written, with the user's language, to
+  `logs/unrecognized.log`, which shows which words are worth adding to the vocabulary
+
+## Languages
+
+| Language | Menu | Som | Number | Date |
+|---|---|---|---|---|
+| O'zbekcha (Latin) | 💵 Kurslar | so'm | 12 147,71 | 11.12.2026 |
+| Ўзбекча (Cyrillic) | 💵 Курслар | сўм | 12 147,71 | 11.12.2026 |
+| Русский | 💵 Курсы | сум | 12 147,71 | 11.12.2026 |
+| English | 💵 Rates | UZS | 12,147.71 | Dec 11, 2026 |
+
+If a user changes the language and then presses a button from the old menu, the bot still
+recognizes it and replies in the new language. Until a language is chosen, the Telegram app
+language is used.
 
 ## Example
 
 ```
-👤 100 ming necha dollar
+👤 100 thousand in dollars
 
-🤖 📥 Siz kiritdingiz: 100 000 so'm → $
+🤖 📥 You entered: 100,000 UZS → $
 
-   🇺🇸 8,23 $
+   🇺🇸 8.23 $
 
-   Boshqa valyutalarda:
-   🇪🇺 7,58 €
-   🇷🇺 678,10 ₽
+   In other currencies:
+   🇪🇺 7.58 €
+   🇷🇺 678.10 ₽
 
-   1 USD = 12 147,71 so'm
-   Markaziy bank kursi, 11.12.2026
+   1 USD = 12,147.71 UZS
+   Central Bank rate, Dec 11, 2026
 ```
 
 ```
-👤 100 olma
+👤 100 apples
 
-🤖 📥 Siz kiritdingiz: 100 olma
+🤖 📥 You entered: 100 apples
 
-   ❌ «olma» so'zini tushunmadim.
+   ❌ I did not understand the word “apples”.
 
-   ✍️ Masalan:
-   • 100 000, 250 ming, 1,5 mln — so'mni valyutaga
-   • 100 $, 50 евро, 1000 руб — valyutani so'mga
-   • 100 ming necha dollar, 100 dollar necha evro
+   ✍️ For example:
+   • 100 000, 250k, 1.5 million — UZS to other currencies
+   • 100 $, 50 euro, 1000 rub — a currency to UZS
+   • 100k UZS in dollars, 100 dollars in euros
 ```
 
 ## Tech stack
@@ -63,8 +78,10 @@ The bot understands amounts the way people actually type them: `100 ming necha d
 - **Python 3.14**
 - **[aiogram 3](https://docs.aiogram.dev/)**: async framework for the Telegram Bot API
 - **aiohttp**: requests to the cbu.uz API
+- **[aiosqlite](https://github.com/omnilib/aiosqlite)**: SQLite database (user language)
 - **[rapidfuzz](https://github.com/rapidfuzz/RapidFuzz)**: typo-tolerant word matching
-- **pytest**: 190 tests
+- **TOML** (`tomllib`): translation files
+- **pytest**: 410 tests
 - **python-dotenv**: reads the token from `.env`
 
 ## Project structure
@@ -72,11 +89,24 @@ The bot understands amounts the way people actually type them: `100 ming necha d
 ```
 Kurs-bot/
 ├── main.py                  # entry point
+├── locales/                 # every text in 4 languages
+│   ├── uz_latn.toml         #   reference file: the others have exactly the same keys
+│   ├── uz_cyrl.toml
+│   ├── ru.toml
+│   └── en.toml
 ├── bot/
 │   ├── config.py            # settings from .env
+│   ├── i18n.py              # loads and validates translations, t(lang, key)
+│   ├── filters.py           # MenuButton: matches a menu button in any of 4 languages
 │   ├── keyboards.py         # menu and inline buttons
+│   ├── middlewares/
+│   │   └── language.py      # finds the user's language for every update
+│   ├── db/
+│   │   ├── database.py      # SQLite connection and migrations
+│   │   └── users.py         # user language
 │   ├── handlers/            # replies to Telegram updates
 │   │   ├── start.py         #   /start
+│   │   ├── language.py      #   /til, /language, language buttons
 │   │   ├── help.py          #   /help and "Help"
 │   │   ├── rates.py         #   "Rates"
 │   │   ├── converter.py     #   conversion
@@ -86,8 +116,9 @@ Kurs-bot/
 │   │   └── cbu_api.py       # Central Bank API: cache, retry
 │   └── utils/
 │       ├── parser.py        # amount parsing (core logic)
-│       ├── formatting.py    # 12 147,71 number format
+│       ├── formatting.py    # numbers, dates and the som sign per language
 │       └── unrecognized.py  # log of unrecognized messages
+├── data/                    # kursbot.db (created automatically, not in Git)
 └── tests/                   # pytest tests
 ```
 
@@ -98,7 +129,7 @@ Kurs-bot/
 
 1. Clone the project:
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/Yakubjonov/Kurs-bot.git
    cd Kurs-bot
    ```
 
@@ -121,12 +152,15 @@ Kurs-bot/
    ```
    BOT_TOKEN=123456789:AAH...
    ```
+   Optional: `DB_PATH=` moves the database file (default `data/kursbot.db`).
 
 5. Run the bot:
    ```bash
    python main.py
    ```
-   Stop it with `Ctrl+C`.
+   The database is created on the first run. Stop it with `Ctrl+C`.
+
+**Commands:** `/start`, `/help`, `/language` (or `/til`).
 
 ## Tests
 
@@ -135,20 +169,42 @@ pytest
 ```
 
 The tests touch neither the internet nor Telegram: rates and Telegram methods are replaced
-with mocks.
+with mocks. Database tests run in a temporary folder.
+
+## How the multilingual part works
+
+**Texts live outside the code.** Every text the bot sends is in `locales/*.toml`; the code
+only holds a key: `t(lang, "menu.rates")`. Adding a language needs a new file, not new code.
+
+**Validation at startup.** If a language misses a key, has an extra one, spells a placeholder
+like `{name}` differently or has an empty text, the bot **refuses to start** and names the
+file and key. The mistake never reaches a user. Tests also check that the parser understands
+every `<code>` example in the texts.
+
+**Where the language comes from.** A middleware reads the user's language from the database
+(cached in memory) before every handler and passes it in as `lang`.
+
+**Buttons.** The `MenuButton("rates")` filter matches a button by key, not by text, so
+"💵 Kurslar", "💵 Курсы" and "💵 Rates" all work the same.
+
+**Database.** SQLite with migrations tracked by `PRAGMA user_version`. Each migration runs in
+one transaction, so it can never be half-applied. Future tables (rate alerts, bank rates)
+will be added as new migrations.
 
 ## How amounts are parsed
 
 `bot/utils/parser.py` splits the text into numbers, words and symbols (`$ € ₽`).
 
 **Separator rule.** A dot or comma followed by exactly 3 digits is a thousands separator
-(`100.000` = 100 000); otherwise it is a decimal point (`1.5` = 1.5).
+(`100.000` = 100 000, `100,000` = 100 000); otherwise it is a decimal point (`1.5` = 1.5).
 
-**Word matching.** Each word is first transliterated to Latin (`млн` → `mln`,
-`mlн` → `mln`) and then looked up in three steps:
-1. exact match: `mln`, `necha`;
-2. prefix match: `dollarga`, `долларов`;
-3. typo match: `rapidfuzz` (`fuzz.ratio`) with a threshold of **80**.
+**Word matching.** Each word is first transliterated to Latin (`сколько` → `skolko`,
+`қанча` → `qancha`, `mlн` → `mln`), so Cyrillic needs no separate vocabulary. Then it is
+looked up in three steps:
+1. exact match: `mln`, `necha`, `thousand`;
+2. prefix match: `dollarga`, `долларов`, `euros`;
+3. typo match: `rapidfuzz` (`fuzz.ratio`) with a threshold of **80**, only among words with
+   the same first letter.
 
 **Why 80.** The threshold comes from measured scores on real words:
 - lowest score among words that should match: `dolr` → dollar **80**, `buladi` → bo'ladi 83;
@@ -158,16 +214,23 @@ with mocks.
 At 75, `100 milliy` would be read as "100 million". A false match is worse than a miss:
 a missed word lands in the log and can be added to the vocabulary later.
 
-**Asked currency.** A currency after a question word (`necha`, `qancha`, `сколько`, `в`)
-is the one being asked for: `100 dollar necha so'm` converts dollars to so'm.
+**Why the first letter.** `trillion` → `million` scores 80 and `zillion` → `million` 85.7:
+without the first-letter rule, `1 trillion` would be read as "1 million". People usually mistype the middle of a
+word (`dolar`, `thousnd`), not its start.
+
+**Asked currency.** A currency after a question word (`in`, `to`, `necha`, `qancha`,
+`сколько`, `в`) is the one being asked for: `100 dollars in euros` converts dollars to euros.
+In `how many dollars is 100 thousand` the currency comes before the number and is still the
+asked one.
 
 ## Resilience
 
 - If cbu.uz does not answer, the bot retries once. If the site is down, it falls back to the
   last known rates (up to 24 hours old); the rate date is shown in the reply
 - Rates are cached for 10 minutes, so the site is not hit on every message
-- An unexpected error does not stop the bot: it is logged and the user gets a message
-- Inline button data is validated before use
+- An unexpected error does not stop the bot: it is logged and the user gets a message in
+  their language
+- Inline button data (amount, currency, language) is validated before use
 - Money is calculated with `Decimal`, not `float` (no `0.1 + 0.2` surprises)
 
 ## Data source
