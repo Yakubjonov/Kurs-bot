@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 1-versiya tayyor ✅ (qolgan ixtiyoriy ish: README skrinshotlari)
+> **Hozirgi bosqich:** 8-bosqich (v1.1, 4 til), 8.1
 
 ---
 
@@ -215,3 +215,178 @@ Kurs-bot/
 - [x] Commit: `Harden error handling and add README`
 - [x] Branch `master` → `main`
 - [x] GitHub'ga yuklash: https://github.com/Yakubjonov/Kurs-bot (public)
+
+---
+
+# Versiya 1.1
+
+## 8-bosqich: 4 tilli bot
+
+Tillar: o'zbekcha lotin (`uz_latn`), o'zbekcha kirill (`uz_cyrl`), ruscha (`ru`),
+inglizcha (`en`).
+
+**Foydalanuvchi qarorlari:**
+- til faqat birinchi `/start` da so'raladi, keyin `/til` (`/language`) orqali o'zgartiriladi;
+- ingliz tilida so'm `UZS` deb yoziladi;
+- **har bir qismdan keyin to'xtash** (6 marta) va o'sha qismdagi yangi tushunchalarni
+  (middleware, migratsiya va h.k.) qisqa tushuntirish;
+- til fayllari TOML formatida;
+- 8.1 dan keyin foydalanuvchi `uz_cyrl.toml` imlosini tekshiradi.
+
+### Yangi fayllar
+
+```
+Kurs-bot/
+├── locales/                  ← barcha matnlar (kod ichida matn qolmaydi)
+│   ├── uz_latn.toml
+│   ├── uz_cyrl.toml
+│   ├── ru.toml
+│   └── en.toml
+├── data/                     ← kursbot.db (Git'ga yuklanmaydi)
+├── bot/
+│   ├── i18n.py               ← tarjimalarni yuklash: t(lang, "menu.rates")
+│   ├── filters.py            ← menyu tugmasini 4 tilning istalganida tanish
+│   ├── db/
+│   │   ├── database.py       ← ulanish va migratsiyalar
+│   │   └── users.py          ← foydalanuvchi tilini o'qish/yozish
+│   ├── middlewares/
+│   │   └── language.py       ← har bir xabarga foydalanuvchi tilini qo'shadi
+│   └── handlers/
+│       └── language.py       ← til tanlash: /start, /til, /language
+└── tests/
+    ├── test_locales.py
+    ├── test_i18n_formatting.py
+    ├── test_database.py
+    └── test_language.py
+```
+
+### Asosiy qarorlar
+
+**Til fayllari: TOML formati.** Python'ning o'zida bor (`tomllib`), qo'shimcha kutubxona
+kerak emas. JSON'dan farqli ravishda izoh yozish va ko'p qatorli matn qulay. Namuna:
+
+```toml
+[menu]
+rates = "💵 Kurslar"
+convert = "🔄 Hisoblash"
+help = "ℹ️ Yordam"
+
+[convert]
+entered = "📥 Siz kiritdingiz: {text}"
+```
+
+Kodda: `t(lang, "convert.entered", text=...)`. Kalit topilmasa, bot ishga tushmaydi.
+Xato ishga tushirishda chiqadi, foydalanuvchi oldida emas.
+
+**Menyu tugmalari:**
+
+| Kalit | uz_latn | uz_cyrl | ru | en |
+|---|---|---|---|---|
+| `menu.rates` | 💵 Kurslar | 💵 Курслар | 💵 Курсы | 💵 Rates |
+| `menu.convert` | 🔄 Hisoblash | 🔄 Ҳисоблаш | 🔄 Расчёт | 🔄 Convert |
+| `menu.help` | ℹ️ Yordam | ℹ️ Ёрдам | ℹ️ Помощь | ℹ️ Help |
+| `menu.language` (yangi) | 🌐 Til | 🌐 Тил | 🌐 Язык | 🌐 Language |
+
+Handler matnga emas, **kalitga** bog'lanadi: `MenuButton("rates")` filtri til fayllaridan
+4 ta matnni yig'ib, xabar ularning istalganiga tengmi, tekshiradi. Shuning uchun tugma
+matnini o'zgartirish uchun faqat til faylini tahrirlash kifoya.
+
+**Til tanlash oqimi:**
+1. `/start` → til tanlanmagan bo'lsa: 4 ta inline tugma
+   (🇺🇿 O'zbekcha · 🇺🇿 Ўзбекча · 🇷🇺 Русский · 🇬🇧 English)
+2. Tugma bosiladi → til bazaga yoziladi → savol xabari "Til tanlandi" ga almashadi →
+   salomlashish va menyu tanlangan tilda chiqadi
+3. `/til`, `/language` yoki "🌐 Til" tugmasi → yana 4 ta tugma
+4. Til hali tanlanmagan bo'lsa (masalan, `/start` bosmasdan summa yozilsa): Telegram
+   ilovasining tili ishlatiladi (`ru` → ruscha, `en` → inglizcha, qolganlari → o'zbekcha lotin)
+
+**Middleware.** Har bir xabar handler'ga yetib borishidan oldin bitta joyda
+foydalanuvchi tili bazadan o'qiladi va handler'ga `lang` sifatida beriladi. Tilni qayta-qayta
+bazadan o'qimaslik uchun xotirada keshlanadi. Har bir handler bazaga o'zi murojaat qilmaydi.
+
+**Baza: SQLite + `aiosqlite`.** aiosqlite asinxron kutubxona, shuning uchun baza bilan
+ishlaganda bot boshqa foydalanuvchilarga javob berishdan to'xtamaydi. ORM (SQLAlchemy)
+ishlatilmaydi: oddiy SQL o'rganish uchun tushunarliroq, kerak bo'lsa keyin o'tish mumkin.
+
+Kelajakni hisobga olgan loyiha:
+- **Migratsiyalar.** Baza tuzilmasi raqamlangan qadamlar bilan o'zgaradi
+  (`PRAGMA user_version`). Bot ishga tushganda bajarilmagan qadamlarni o'zi bajaradi.
+  Keyin ogohlantirishlar jadvali yangi migratsiya bo'lib qo'shiladi va eski ma'lumot
+  saqlanib qoladi.
+- **Repozitoriya qatlami.** SQL so'rovlari faqat `bot/db/` ichida turadi. Handler'lar
+  `users.get_language()` kabi funksiyalarni chaqiradi.
+- **Pul summalari bazada `TEXT` ko'rinishida** (`Decimal` matni) saqlanadi, chunki `REAL`
+  float bo'lib, aniqlikni yo'qotadi.
+
+```sql
+-- 1-migratsiya (hozir)
+CREATE TABLE users (
+    id          INTEGER PRIMARY KEY,   -- Telegram foydalanuvchi ID
+    language    TEXT NOT NULL,         -- uz_latn | uz_cyrl | ru | en
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Kelajakda (hozir YARATILMAYDI, faqat yo'nalish):
+-- alerts(id, user_id → users.id, currency, direction, threshold TEXT, is_active, ...)
+-- banks(id, code, name)
+-- bank_rates(bank_id → banks.id, currency, buy TEXT, sell TEXT, fetched_at)
+```
+
+Baza fayli: `data/kursbot.db` (o'zgartirish uchun `.env` da ixtiyoriy `DB_PATH`).
+`data/` `.gitignore` ga qo'shiladi.
+
+**Raqamlar va sanalar tilga mos:**
+
+| | uz_latn | uz_cyrl | ru | en |
+|---|---|---|---|---|
+| Son | 12 147,71 | 12 147,71 | 12 147,71 | 12,147.71 |
+| So'm | so'm | сўм | сум | UZS |
+| Sana | 11.12.2026 | 11.12.2026 | 11.12.2026 | Dec 11, 2026 |
+
+Ajratgichlar va sana formati til fayllaridagi `[format]` bo'limida turadi.
+**Kiritish qoidasi o'zgarmaydi:** `1,500` hamma tilda 1 500, `1.5` hamma tilda 1,5.
+Mavjud qoida inglizcha yozuvga ham mos keladi.
+
+**Parser: yangi so'zlar.**
+- O'zbekcha kirill: `минг`, `млн`, `неча`, `қанча`, `доллар`, `сўм`, `евро`, `рубл`.
+  Ko'pchiligi mavjud lotinlashtirish orqali allaqachon ishlaydi (`қанча` → `qancha`).
+  Testlar bilan tasdiqlanadi
+- Inglizcha: `how`, `much`, `many`, `what`, `is` (e'tiborsiz yoki savol so'zi),
+  `in` (so'ralgan valyuta belgisi, `в` kabi), `thousand`, `million`, `billion`,
+  `dollars`, `euros`, `roubles`, `soum`
+- Yangi qisqa inglizcha so'zlar sabab imlo chegarasi (80) **qayta o'lchanadi**:
+  eski "tanilmasligi kerak" ro'yxati buzilmasligi shart
+
+**Boshqa o'zgarishlar:**
+- Telegram "Menu" buyruqlari tilga qarab (`/til` va `/language` qo'shiladi)
+- `logs/unrecognized.log` ga til ustuni qo'shiladi
+- Kirill matnlari qo'lda, to'g'ri o'zbek kirill imlosida yoziladi
+  (ў, қ, ғ, ҳ), avtomatik transliteratsiya qilinmaydi
+
+### Qadamlar
+
+- [ ] **8.1 Tarjima tizimi:** `bot/i18n.py`, 4 ta til fayli, raqam/sana formatlash
+  - testlar: 4 faylda bir xil kalitlar, har kalitda bir xil `{o'zgaruvchilar}`,
+    bo'sh matn yo'q, menyu tugmalari takrorlanmaydi; har tilda formatlash
+  - commit: `Add locale files and translation helper`
+- [ ] **8.2 Baza:** `bot/db/`, migratsiyalar, `users` jadvali, `aiosqlite`
+  (Python 3.14 bilan moslik tekshiriladi), `data/` → `.gitignore`
+  - testlar: til saqlanadi, bazani yopib qayta ochganda ham saqlanib qoladi
+    (botning qayta ishga tushishi), migratsiya ikki marta ishlasa xato bermaydi
+  - commit: `Add SQLite storage for user language`
+- [ ] **8.3 Til tanlash:** middleware, `/start` dagi til so'rovi, `/til`, `/language`,
+  "🌐 Til" tugmasi, Telegram tilidan taxmin qilish
+  - testlar: tanlangan til bazaga yoziladi va keyingi xabarda ishlatiladi
+  - commit: `Add language selection`
+- [ ] **8.4 Barcha handler'lar tarjimada:** start, help, rates, converter, fallback,
+  errors; `MenuButton` filtri
+  - testlar: menyu tugmasi 4 tilda taniladi, javoblar tanlangan tilda
+  - commit: `Translate all bot replies`
+- [ ] **8.5 Parser:** kirillcha o'zbek va inglizcha so'zlar, chegarani qayta o'lchash
+  - testlar: `100 минг неча доллар`, `1,5 млн қанча евро`, `100 доллар неча сўм`,
+    `how much is 100 dollars in som`, `100 thousand in euros`, `2 million soum`
+  - commit: `Teach parser Uzbek Cyrillic and English words`
+- [ ] **8.6 Yakunlash:** README (3 tilda) "4 tilda ishlaydi" bo'limi, Telegram'da
+  to'liq tekshiruv, GitHub'ga yuklash
+  - commit: `Document multilingual support`
