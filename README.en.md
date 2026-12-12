@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14"></a>
   <a href="https://docs.aiogram.dev/"><img src="https://img.shields.io/badge/aiogram-3.34-2CA5E0?logo=telegram&logoColor=white" alt="aiogram 3.34"></a>
-  <img src="https://img.shields.io/badge/tests-410%20passed-brightgreen?logo=pytest&logoColor=white" alt="410 tests">
+  <img src="https://img.shields.io/badge/tests-420%20passed-brightgreen?logo=pytest&logoColor=white" alt="420 tests">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT license"></a>
 </p>
 
@@ -111,7 +111,7 @@ language is used.
 - **[aiosqlite](https://github.com/omnilib/aiosqlite)**: SQLite database (user language)
 - **[rapidfuzz](https://github.com/rapidfuzz/RapidFuzz)**: typo-tolerant word matching
 - **TOML** (`tomllib`): translation files
-- **pytest**: 410 tests
+- **pytest**: 420 tests
 - **python-dotenv**: reads the token from `.env`
 
 ## Project structure
@@ -185,6 +185,8 @@ Kurs-bot/
    BOT_TOKEN=123456789:AAH...
    ```
    Optional: `DB_PATH=` moves the database file (default `data/kursbot.db`).
+   `LOG_LEVEL=` sets the terminal log level: `DEBUG`, `INFO` (default), `WARNING`, `ERROR`.
+   The line for every Telegram update is shown only at `DEBUG`.
 
 5. Run the bot:
    ```bash

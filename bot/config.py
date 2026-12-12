@@ -16,6 +16,10 @@ class ConfigError(Exception):
 
 DEFAULT_DB_PATH = BASE_DIR / "data" / "kursbot.db"
 
+# Log darajalari, kichikdan kattaga. Tanlangan darajadan pastdagilari chiqmaydi.
+LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+DEFAULT_LOG_LEVEL = "INFO"
+
 
 @dataclass(frozen=True)
 class Config:
@@ -23,6 +27,7 @@ class Config:
 
     bot_token: str
     db_path: Path = DEFAULT_DB_PATH
+    log_level: str = DEFAULT_LOG_LEVEL
 
 
 def load_config() -> Config:
@@ -41,4 +46,12 @@ def load_config() -> Config:
     if not db_path.is_absolute():
         db_path = BASE_DIR / db_path
 
-    return Config(bot_token=token, db_path=db_path)
+    # Kichik harf ham bo'ladi: "debug" -> "DEBUG"
+    log_level = os.getenv("LOG_LEVEL", "").strip().upper() or DEFAULT_LOG_LEVEL
+    if log_level not in LOG_LEVELS:
+        raise ConfigError(
+            f"LOG_LEVEL noto'g'ri: {log_level!r}. .env faylida quyidagilardan birini "
+            f"yozing: {', '.join(LOG_LEVELS)} (yoki qatorni o'chiring, odatda INFO)."
+        )
+
+    return Config(bot_token=token, db_path=db_path, log_level=log_level)

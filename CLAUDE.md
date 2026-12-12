@@ -39,7 +39,7 @@ Pul hisoblari `Decimal` bilan. Tillar: `uz_latn`, `uz_cyrl`, `ru`, `en`.
 
 ```
 main.py                 botni ishga tushiradi
-bot/config.py           .env dan sozlamalar (BOT_TOKEN, DB_PATH)
+bot/config.py           .env dan sozlamalar (BOT_TOKEN, DB_PATH, LOG_LEVEL)
 bot/i18n.py             til fayllarini yuklash/tekshirish, t(lang, key)
 bot/filters.py          MenuButton: menyu tugmasini 4 tilda tanish
 bot/keyboards.py        menyu va inline tugmalar

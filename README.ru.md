@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14"></a>
   <a href="https://docs.aiogram.dev/"><img src="https://img.shields.io/badge/aiogram-3.34-2CA5E0?logo=telegram&logoColor=white" alt="aiogram 3.34"></a>
-  <img src="https://img.shields.io/badge/tests-410%20passed-brightgreen?logo=pytest&logoColor=white" alt="410 тестов">
+  <img src="https://img.shields.io/badge/tests-420%20passed-brightgreen?logo=pytest&logoColor=white" alt="420 тестов">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="Лицензия MIT"></a>
 </p>
 
@@ -108,7 +108,7 @@ Telegram-бот, который показывает официальные ку
 - **[aiosqlite](https://github.com/omnilib/aiosqlite)**: база SQLite (язык пользователя)
 - **[rapidfuzz](https://github.com/rapidfuzz/RapidFuzz)**: поиск слов с учётом опечаток
 - **TOML** (`tomllib`): файлы переводов
-- **pytest**: 410 тестов
+- **pytest**: 420 тестов
 - **python-dotenv**: чтение токена из файла `.env`
 
 ## Структура проекта
@@ -182,6 +182,8 @@ Kurs-bot/
    BOT_TOKEN=123456789:AAH...
    ```
    Необязательно: `DB_PATH=` меняет путь к файлу базы (по умолчанию `data/kursbot.db`).
+   `LOG_LEVEL=` уровень логов в терминале: `DEBUG`, `INFO` (по умолчанию), `WARNING`, `ERROR`.
+   Строка о каждом update Telegram видна только при `DEBUG`.
 
 5. Запустите бота:
    ```bash

@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 9-bosqich tugadi, repozitoriya yakunlangan va GitHub'da
+> **Hozirgi bosqich:** 10-bosqich (loglar) tugadi, commit qilingan, GitHub'ga hali yuklanmagan
 
 ---
 
@@ -26,7 +26,7 @@ Kurs-bot/
 ├── venv/                  ← virtual muhit (Git'ga yuklanmaydi)
 ├── bot/
 │   ├── __init__.py
-│   ├── config.py          ← sozlamalarni .env dan o'qish (token, DB_PATH)
+│   ├── config.py          ← sozlamalarni .env dan o'qish (token, DB_PATH, LOG_LEVEL)
 │   ├── i18n.py            ← til fayllarini yuklash va tekshirish, t(lang, key)
 │   ├── filters.py         ← MenuButton: menyu tugmasini 4 tilda tanish
 │   ├── keyboards.py       ← tugmalar (menyu)
@@ -67,7 +67,7 @@ Kurs-bot/
 │   ├── test_database.py   ← migratsiya, til saqlanishi
 │   ├── test_language.py   ← til tanlash: middleware, to'liq oqim
 │   ├── test_translated_replies.py ← javoblar tanlangan tilda
-│   └── test_config.py     ← DB_PATH
+│   └── test_config.py     ← DB_PATH, LOG_LEVEL
 ├── locales/               ← 4 tildagi matnlar (uz_latn, uz_cyrl, ru, en).toml
 ├── data/                  ← kursbot.db (Git'ga yuklanmaydi)
 ├── logs/                  ← unrecognized.log (Git'ga yuklanmaydi)
@@ -234,7 +234,7 @@ Kurs-bot/
 - [x] Testlar: `test_cbu_api.py`, `test_handlers.py`: **190 passed**
 - [x] `README.md` (o'zbekcha), `README.ru.md`, `README.en.md`: tavsif, namunalar,
       ishga tushirish, testlar, parser va chegara tanlovi, xatolarga chidamlilik
-- [ ] Skrinshotlar: Telegram'dan foydalanuvchi o'zi oladi (`docs/` papkasiga, ixtiyoriy)
+- [x] Skrinshotlar: Telegram'dan foydalanuvchi o'zi oladi (`docs/` papkasiga; 9-bosqichda qo'shildi)
 - [x] Commit: `Harden error handling and add README`
 - [x] Branch `master` → `main`
 - [x] GitHub'ga yuklash: https://github.com/Yakubjonov/Kurs-bot (public)
@@ -491,10 +491,36 @@ uchala README'da yangilash kerak.
 
 ---
 
-## Keyingi sessiya uchun (2026-12-11 holati)
+## 10-bosqich: loglar
 
-**Tugadi:** v1.0 (1–7-bosqichlar) va v1.1 (8-bosqich: 4 tilli bot), ikkalasi ham
-GitHub'da. Testlar: **410 passed**.
+Muammo: terminalda har bir xabar uchun `aiogram.event | Update id=... is handled`
+qatori chiqadi. Bot 24/7 serverda ishlaganda WARNING va ERROR qatorlari ular orasida
+yo'qolib ketadi.
+
+- [x] `bot/config.py`: ixtiyoriy `LOG_LEVEL` (`DEBUG`, `INFO`, `WARNING`, `ERROR`,
+      `CRITICAL`; odatda `INFO`). Kichik harf va bo'sh joy qabul qilinadi
+      (` debug ` → `DEBUG`), noto'g'ri qiymatda `ConfigError`
+- [x] `main.py`: `configure_logging(level)`: root = `LOG_LEVEL`, `aiogram.event` =
+      WARNING (handler xatolari ERROR da yoziladi, ular ko'rinadi). `DEBUG` da hammasi
+      ko'rinadi, `ERROR` da `aiogram.event` ham `ERROR` bo'ladi
+- [x] Logging `run()` da avval INFO bilan yoqiladi (sozlamalar xatosi ham ko'rinishi uchun),
+      `LOG_LEVEL` esa sozlamalar o'qilgach qo'llanadi
+- [x] `logs/unrecognized.log` ga ta'sir qilmaydi: uning logger'i alohida
+      (`propagate = False`, o'z darajasi INFO)
+- [x] `.env.example`: darajalar izohi bilan `# LOG_LEVEL=INFO`
+- [x] `tests/test_config.py`: odatiy, to'g'ri, noto'g'ri qiymat, `configure_logging`;
+      **420 passed**
+- [x] README'lar (3 tilda): ishga tushirish bo'limida `LOG_LEVEL`, badge 420
+- [x] Commit: `Make log level configurable`
+- [ ] Foydalanuvchi botni ishga tushirib, terminalda update qatorlari yo'qligini tekshiradi
+- [ ] GitHub'ga yuklash (foydalanuvchi bilan birga)
+
+---
+
+## Keyingi sessiya uchun (2026-12-12 holati)
+
+**Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot) GitHub'da;
+10-bosqich (loglar) commit qilingan, GitHub'ga hali yuklanmagan. Testlar: **420 passed**.
 
 **Keyingi qadam:** yangi reja kerak. Bazada kelajak uchun joy tayyor:
 kurs ogohlantirishlari (`alerts`) va bank kurslari (`banks`, `bank_rates`) yangi
@@ -509,4 +535,3 @@ migratsiyalar sifatida qo'shiladi.
 **Ochiq masalalar:**
 - `1.500 mln` qoida bo'yicha 1,5 milliard deb o'qiladi (nuqta + 3 raqam = ming ajratgich).
   Foydalanuvchiga aytilgan, javob yo'q — hozircha shunday qoldirilgan.
-- README uchun skrinshotlar (ixtiyoriy): foydalanuvchi `docs/` ga qo'yadi.

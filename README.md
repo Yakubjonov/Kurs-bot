@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14"></a>
   <a href="https://docs.aiogram.dev/"><img src="https://img.shields.io/badge/aiogram-3.34-2CA5E0?logo=telegram&logoColor=white" alt="aiogram 3.34"></a>
-  <img src="https://img.shields.io/badge/tests-410%20passed-brightgreen?logo=pytest&logoColor=white" alt="410 ta test">
+  <img src="https://img.shields.io/badge/tests-420%20passed-brightgreen?logo=pytest&logoColor=white" alt="420 ta test">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT litsenziyasi"></a>
 </p>
 
@@ -116,7 +116,7 @@ va yangi tilda javob beradi. Til hali tanlanmagan bo'lsa, Telegram ilovasi tili 
 - **[aiosqlite](https://github.com/omnilib/aiosqlite)**: SQLite bazasi (foydalanuvchi tili)
 - **[rapidfuzz](https://github.com/rapidfuzz/RapidFuzz)**: imlo xatolariga chidamli so'z qidirish
 - **TOML** (`tomllib`): tarjima fayllari
-- **pytest**: 410 ta test
+- **pytest**: 420 ta test
 - **python-dotenv**: tokenni `.env` faylidan o'qish
 
 ## Loyiha tuzilmasi
@@ -190,6 +190,8 @@ Kurs-bot/
    BOT_TOKEN=123456789:AAH...
    ```
    Ixtiyoriy: `DB_PATH=` bilan baza fayli joyini o'zgartirish mumkin (odatda `data/kursbot.db`).
+   `LOG_LEVEL=` terminaldagi log darajasi: `DEBUG`, `INFO` (odatda), `WARNING`, `ERROR`.
+   Har bir Telegram update qatori faqat `DEBUG` da ko'rinadi.
 
 5. Botni ishga tushiring:
    ```bash

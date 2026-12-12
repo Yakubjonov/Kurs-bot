@@ -15,7 +15,7 @@ from aiogram.exceptions import TelegramUnauthorizedError
 from aiogram.types import BotCommand
 from aiogram.utils.token import TokenValidationError
 
-from bot.config import BASE_DIR, ConfigError, load_config
+from bot.config import BASE_DIR, DEFAULT_LOG_LEVEL, ConfigError, load_config
 from bot.db.database import Database, DatabaseError
 from bot.db.users import UserRepository
 from bot.handlers import get_routers
@@ -28,6 +28,20 @@ logger = logging.getLogger(__name__)
 
 # Telegram ilovasi tili -> bizning til. Telegram lotin/kirill o'zbekchani ajratmaydi.
 TELEGRAM_LANGUAGE_CODES = {"uz": "uz_latn", "ru": "ru", "en": "en"}
+
+
+def configure_logging(level: str) -> None:
+    """Log darajalarini sozlaydi.
+
+    Root logger (bizning barcha loglarimiz) `level` darajasida bo'ladi.
+    "aiogram.event" har bir update uchun "Update id=... is handled" qatorini INFO da
+    yozadi, shuning uchun u odatda WARNING da turadi (xatolari baribir ko'rinadi).
+    Faqat DEBUG da hammasi ko'rinadi.
+    """
+    numeric = logging.getLevelNamesMapping()[level]
+    logging.getLogger().setLevel(numeric)
+    event_level = numeric if numeric == logging.DEBUG else max(numeric, logging.WARNING)
+    logging.getLogger("aiogram.event").setLevel(event_level)
 
 
 def bot_commands(lang: str) -> list[BotCommand]:
@@ -63,6 +77,7 @@ def create_dispatcher(users: UserRepository) -> Dispatcher:
 
 async def main() -> None:
     config = load_config()
+    configure_logging(config.log_level)
 
     bot = Bot(
         token=config.bot_token,
@@ -80,10 +95,13 @@ async def main() -> None:
 
 
 def run() -> None:
+    # Avval odatiy daraja: sozlamalardagi xato (masalan, token yo'q) ham ko'rinsin.
+    # LOG_LEVEL sozlamalar o'qilgach, main() ichida qo'llanadi.
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
     )
+    configure_logging(DEFAULT_LOG_LEVEL)
     setup_unrecognized_log(BASE_DIR / "logs" / "unrecognized.log")
 
     try:
