@@ -7,10 +7,8 @@ Internetga murojaat qilinmaydi:
 """
 
 import asyncio
-import contextlib
 import json
 import socket
-from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -23,6 +21,7 @@ from bot.services.banks import open_data
 from bot.services.banks.base import OPEN_DATA, TASHKENT, BankProvider, BankSource
 from bot.services.banks.open_data import OpenDataError, OpenDataProvider, parse_open_data
 from bot.services.banks.sources import BANKS
+from tests.http_server import Handler, local_server
 
 FIXTURES = Path(__file__).parent / "fixtures" / "banks"
 POYTAXT = next(bank for bank in BANKS if bank.code == "poytaxt")
@@ -204,25 +203,6 @@ def test_empty_bank_list() -> None:
 
 
 # ---------- yuklab olish: shu kompyuterdagi soxta server bilan ----------
-
-Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
-
-
-@contextlib.asynccontextmanager
-async def local_server(handler: Handler) -> AsyncIterator[str]:
-    """127.0.0.1 da vaqtinchalik server ochadi va uning manzilini beradi."""
-    app = web.Application()
-    app.router.add_get("/rates/json/", handler)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    site = web.TCPSite(runner, "127.0.0.1", 0)  # 0: bo'sh port tanlansin
-    await site.start()
-    host, port = runner.addresses[0][:2]
-    try:
-        yield f"http://{host}:{port}/rates/json/"
-    finally:
-        await runner.cleanup()
-
 
 def download_from(handler: Handler) -> object:
     async def run() -> object:

@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.3 (ochiq ma'lumot provayderi) tugadi, keyingisi 11.4
+> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.4 (bank.uz provayderi) tugadi, keyingisi 11.5
 
 ---
 
@@ -798,9 +798,10 @@ BANKS: list[BankSource] = [
     - cheklov: ikkala kursda ham nol yo'qolsa (`1 213 / 1 224`), uni faqat 4-shart ushlaydi.
       Shuning uchun CBU kursi bo'lmasa, bunday kurs o'tib ketadi.
 - **Crawl-delay:** `BankUzProvider` oxirgi so'rov vaqtini eslab qoladi va keyingi so'rovdan
-  oldin kamida 3 soniya o'tishini kutadi. Saytlarga faqat fon vazifasi murojaat qiladi,
-  shuning uchun bir vaqtda ikki so'rov ketmaydi (lock kerak emas). `sleep` va soat
-  tashqaridan beriladi, shuning uchun testda haqiqiy kutish bo'lmaydi.
+  oldin kamida 3 soniya o'tishini kutadi. Saytlarga faqat fon vazifasi murojaat qiladi;
+  shunga qaramay ehtiyot uchun `asyncio.Lock` bor (11.4): ikki `fetch` bir vaqtda chaqirilsa
+  ham, so'rovlar navbat bilan ketadi. `sleep` va soat tashqaridan beriladi, shuning uchun
+  testda haqiqiy kutish bo'lmaydi.
 - Vaqt mintaqasi: `timezone(timedelta(hours=5))`. O'zbekistonda yozgi vaqt yo'q, shuning
   uchun Windows'da `tzdata` paketi kerak bo'lmaydi.
 
@@ -1053,8 +1054,26 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
     yumshatildi: 2 baravar va ±35% (sababi "Foydalanuvchi qarorlari"da). Testlar yangilandi:
     Poytaxt RUB qabul qilinadi; Ipoteka `50 / 150`, yo'qolgan nol (`USD 1 213`), ortiqcha nol
     va almashgan ustunlar rad etiladi; **491 passed**
-- [ ] **11.4 bank.uz provayderi:** `bankuz.py`, Crawl-delay va HTML fixture'lar;
+- [x] **11.4 bank.uz provayderi:** `bankuz.py`, Crawl-delay va HTML fixture'lar;
       `test_bankuz.py`. Commit: `Add bank.uz rates provider`
+  - `parse_bankuz` (toza funksiya): faqat sahifadagi **birinchi** `<div class="table-kurs">`
+    jadvali (u `bank-contacts` yoki `tab-content` blokida tugaydi), shuning uchun "eng yaxshi
+    kurslar"dagi boshqa banklar olinmaydi; ustunlar `Покупка`/`Продажа`/`Единиц` yorliqlari
+    bo'yicha o'qiladi; `Единиц > 1` bo'lsa, 1 birlikka bo'linadi; to'liq bo'lmagan qator
+    o'tkazib yuboriladi; jadval yoki kerakli valyuta yo'q → `BankUzError`;
+  - topilgan xato: izoh ichidagi `class="table-kurs"` matni jadval deb olinardi, endi to'liq
+    teg qidiriladi (test bilan);
+  - `BankUzProvider`: banklar ketma-ket; har so'rovdan oldin oldingisi **tugaganidan** beri
+    ≥ 3 s (xato bergan so'rov ham hisobga olinadi; `fetch` chaqiruvlari orasida ham);
+    `asyncio.Lock`; soat va `sleep` konstruktorda;
+  - botsiz sinash: `python -m bot.services.banks.bankuz` (2 sahifa 4,3 s da olindi, natija
+    fixture'lar bilan bir xil, CBU bilan tekshiruv: hammasi OK);
+  - fixture'lar: `bankuz_nbu.html`, `bankuz_hamkorbank.html` (2026-12-13 14:43) — sahifaning
+    **bir qismi**, chunki to'liq sahifada sessiya kaliti (`bitrix_sessid`), skriptlar va
+    reklama bor; tekshirildi: sessiya kaliti, token, email va odamlarning ismlari yo'q
+    (faqat bankning rasmiy manzili, telefonlari, litsenziyasi); `bankuz_no_table.html` (qo'lda);
+  - soxta server `tests/http_server.py` ga ko'chirildi (ikkala test fayli ishlatadi);
+    32 ta yangi test; **523 passed**
 - [ ] **11.5 Baza:** 2-migratsiya, `bot/db/banks.py`, `database.py` izohi;
       `test_database.py` va `test_bank_repository.py`. Commit: `Add banks and bank_rates tables`
 - [ ] **11.6 Xizmat va fon vazifasi:** `service.py` (`refresh_due`: 30 daqiqa, xato pauzasi,
@@ -1082,10 +1101,11 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
 **Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot),
 10-bosqich (loglar) — hammasi GitHub'da. Testlar: **420 passed**.
 11-bosqich (bank kurslari): 11.0 tadqiqot, 11.1 reja, 11.2 asos (`base.py`, `sources.py`),
-11.3 `open_data.py` tugadi; mantiqiy tekshiruv yumshatildi (2 baravar, ±35%).
-Testlar: **491 passed**.
+11.3 `open_data.py`, 11.4 `bankuz.py` tugadi; mantiqiy tekshiruv yumshatildi (2 baravar, ±35%).
+Testlar: **523 passed**.
 
-**Keyingi qadam:** 11.4 — `bot/services/banks/bankuz.py` (reja: "11.1 Reja" bo'limi). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
+**Keyingi qadam:** 11.5 — baza: 2-migratsiya (`banks`, `bank_rates`) va `bot/db/banks.py`
+(reja: "11.1 Reja" bo'limi). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
 AllRatesToday'dan voz kechilgan, `.env` da uning kaliti yo'q.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
