@@ -650,12 +650,20 @@ Manbalar: [bank.uz/currency](https://bank.uz/currency), [bank.uz/terms](https://
     Turon va Aloqabank ham shu provayderga qo'shiladi.
 - Ipoteka bank hozircha qo'shilmaydi (bank.uz'da kurslari eskirgan).
 - Faqat kassa kursi (`BANK`). Valyutalar: USD, EUR, RUB.
-- **Yangilanish:** kesh 30 daqiqa. Har bir kurs bilan birga bankning o'z yangilangan vaqti
+- **Yangilanish:** har 30 daqiqada. Har bir kurs bilan birga bankning o'z yangilangan vaqti
   saqlanadi va ko'rsatiladi:
   - 24 soatgacha: oddiy ko'rinishda;
   - 24 soatdan 3 kungacha: ⚠️ belgisi va to'liq sana bilan;
   - 3 kundan eski: ko'rsatilmaydi.
 - Bitta bank ishlamasa, qolganlari ko'rinaveradi.
+- **Mantiqiy tekshiruv** (rejadan keyingi qaror): `sell ≤ buy × 1,5`; `sell < buy` bo'lsa,
+  rad etiladi; `buy` va `sell` har biri Markaziy bank kursidan ±20% dan ko'p farq qilsa,
+  rad etiladi.
+- Sayt xato bersa, unga 5 daqiqa qayta so'rov yuborilmaydi.
+- **Yangilash fon vazifasida:** bot ishga tushganda `asyncio` vazifasi ishga tushadi va
+  kurslarni bazaga yozib turadi. Foydalanuvchi har doim bazadan **darhol** oladi. Bot
+  to'xtaganda vazifa ham tartib bilan to'xtaydi. 12-bosqichdagi ogohlantirishlar ham shu
+  yondashuvdan foydalanadi.
 
 #### Yangi tushunchalar (oddiy misollar bilan)
 
@@ -677,6 +685,14 @@ Manbalar: [bank.uz/currency](https://bank.uz/currency), [bank.uz/terms](https://
 - **Upsert** ("update" + "insert"): yozuv bo'lmasa, qo'shiladi; bo'lsa, yangilanadi.
   SQLite'da bu `INSERT ... ON CONFLICT ... DO UPDATE` bilan yoziladi. Bizda har bir bank va
   valyuta uchun faqat oxirgi kurs saqlanadi.
+- **Fon vazifasi** (background task): asosiy ish bilan bir vaqtda, alohida ishlaydigan
+  ish. Misol: restoranda ofitsiant (bot) mijozlarga xizmat qiladi, oshpaz (fon vazifasi)
+  esa har 30 daqiqada yangi non yopib, javonga (bazaga) qo'yadi. Mijoz non so'rasa,
+  ofitsiant uni javondan darhol oladi va oshpazni kutmaydi. Restoran yopilganda oshpazga
+  "tugat" deyiladi va u pechni o'chirib chiqadi. Python'da: `task = asyncio.create_task(...)`
+  bilan ishga tushadi; `await asyncio.sleep(...)` paytida bot boshqa xabarlarga javob
+  beraveradi; to'xtatish uchun `task.cancel()` chaqiriladi va `await task` bilan vazifa
+  tugashi kutiladi.
 
 #### 1. Provayder tuzilmasi
 
@@ -690,7 +706,11 @@ bot/services/banks/
 ├── sources.py     ← BANKS: banklar ro'yxati (sozlama)
 ├── open_data.py   ← OpenDataProvider: G1..G5 JSON
 ├── bankuz.py      ← BankUzProvider: bank.uz HTML, Crawl-delay
-└── service.py     ← BankRatesService: kesh, bazaga yozish, eskilarni saralash
+└── service.py     ← BankRatesService: refresh_due() (yangilash, bazaga yozish)
+                     va get() (bazadan o'qish, eskilarni saralash)
+
+bot/services/scheduler.py ← run_periodically(): umumiy fon vazifasi
+                            (12-bosqichdagi ogohlantirishlar ham ishlatadi)
 ```
 
 **Ma'lumot turlari** (`base.py`):
@@ -753,12 +773,25 @@ BANKS: list[BankSource] = [
   - summalar `Decimal` (`"12 130"` → `Decimal("12130")`);
   - `User-Agent: KursBot/1.0`, timeout 8 s, qayta urinish yo'q (keyingi urinish 5 daqiqadan
     keyin, pastga qarang);
-  - **Mantiqiy tekshiruv `is_sane`:** `buy > 0`, `sell > 0`, `buy ≤ sell` va
-    `sell ≤ buy × 1,5`. Masalan, Ipoteka'ning `RUB 50 / 150` kursi bu tekshiruvdan o'tmaydi.
+  - **Mantiqiy tekshiruv `is_sane(rate, cbu_rate)`.** Kurs quyidagi hamma shartni bajarsa,
+    qabul qilinadi:
+    1. `buy > 0` va `sell > 0`;
+    2. `sell ≥ buy` (sotish kursi sotib olish kursidan kichik bo'lsa, rad etiladi);
+    3. `sell ≤ buy × 1,5`;
+    4. `buy` ham, `sell` ham Markaziy bank kursidan ±20% oralig'ida bo'lishi kerak:
+       `cbu × 0,8 ≤ qiymat ≤ cbu × 1,2`. CBU kursi `cbu_api.fetch_rates()` dan olinadi
+       (`Rate.per_unit`). Agar CBU kursi olinmasa (`cbu_rate=None`), 4-shart o'tkazib
+       yuboriladi, 1–3-shartlar tekshiriladi va logga `WARNING` yoziladi.
+
+    Misollar (CBU: USD 12 185,77, RUB 147,22): Ipoteka `RUB 50 / 150` → rad etiladi
+    (`50 < 117,78`, `150 > 50 × 1,5`); NBU `USD 12 150 / 12 240` → qabul qilinadi.
+    ⚠️ RUB'da banklar oralig'i keng: NBU `RUB 120` CBU'dan −18,5% farq qiladi. Bu
+    chegaraga yaqin, kelajakda to'g'ri RUB kursi ham rad etilishi mumkin. Rad etilgan
+    kurs logga `WARNING` bo'lib tushadi, shuning uchun buni sezish mumkin.
 - **Crawl-delay:** `BankUzProvider` oxirgi so'rov vaqtini eslab qoladi va keyingi so'rovdan
-  oldin kamida 3 soniya o'tishini kutadi. Bir vaqtda ikki so'rov ketmasligi uchun
-  `asyncio.Lock` ishlatiladi. `sleep` va soat tashqaridan beriladi, shuning uchun testda
-  haqiqiy kutish bo'lmaydi.
+  oldin kamida 3 soniya o'tishini kutadi. Saytlarga faqat fon vazifasi murojaat qiladi,
+  shuning uchun bir vaqtda ikki so'rov ketmaydi (lock kerak emas). `sleep` va soat
+  tashqaridan beriladi, shuning uchun testda haqiqiy kutish bo'lmaydi.
 - Vaqt mintaqasi: `timezone(timedelta(hours=5))`. O'zbekistonda yozgi vaqt yo'q, shuning
   uchun Windows'da `tzdata` paketi kerak bo'lmaydi.
 
@@ -796,24 +829,51 @@ CREATE TABLE bank_rates (
   faqat yangisi kelganda yangilanadi. Bu bot qayta ishga tushganda ham saqlanib qoladi.
   Eskirganlik qoidasi (24 soat / 3 kun) bankning o'z vaqtiga qarab hisoblanadi.
 
-**Xizmat** (`service.py`, `BankRatesService`):
+**Xizmat** (`service.py`, `BankRatesService`) ikki qismdan iborat: **yozuvchi**
+(`refresh_due`, faqat fon vazifasi chaqiradi) va **o'quvchi** (`get`, handler chaqiradi).
 
-1. Foydalanuvchi valyutani tanlaydi → `get(currency)` chaqiriladi.
-2. Har bir bank uchun: bazadagi `fetched_at` 30 daqiqadan eski bo'lsa va oxirgi
-   muvaffaqiyatsiz urinishdan 5 daqiqa o'tgan bo'lsa → o'sha bank yangilanadi.
-   Kesh bazada turadi, shuning uchun bot qayta ishga tushsa ham ishlaydi.
-3. Yangilash bitta `asyncio.Lock` ostida bo'ladi: 10 kishi bir vaqtda bossa ham, saytlarga
-   bitta so'rov ketadi.
-4. Muvaffaqiyatli natija `is_sane` dan o'tadi va bazaga yoziladi. Xatolar logga `WARNING`
-   bo'lib tushadi.
-5. Bazadan o'qiladi va eskirganlik bo'yicha saralanadi: `FRESH` (≤ 24 soat), `STALE`
-   (24 soat – 3 kun, ⚠️), `EXPIRED` (> 3 kun, ko'rsatilmaydi).
-6. **Eng yaxshi kurs faqat `FRESH` kurslar orasidan tanlanadi:** eng katta `buy` va eng
+`refresh_due()` — yangilash:
+1. Qaysi banklar yangilanishi kerakligi aniqlanadi: bazadagi `fetched_at` 30 daqiqadan eski
+   (yoki umuman yo'q) **va** oxirgi xatodan beri 5 daqiqa o'tgan banklar. Xato vaqti
+   xotirada (`dict`) saqlanadi. Muvaffaqiyatli kurs vaqti esa bazada turadi, shuning uchun
+   bot qayta ishga tushganda 30 daqiqa qaytadan boshlanmaydi.
+2. Banklar provayderlar bo'yicha guruhlanadi va har bir provayderning `fetch` funksiyasi
+   chaqiriladi.
+3. CBU kursi `fetch_rates()` dan olinadi (`is_sane` uchun). Olinmasa, `None` bo'ladi.
+4. `is_sane` dan o'tgan kurslar bazaga yoziladi. Rad etilgan kurslar va bank xatolari
+   logga `WARNING` bo'lib tushadi. Xato bergan bankning xato vaqti eslab qolinadi.
+5. Har bir bank alohida ishlanadi: bitta bankdagi xato boshqalarini to'xtatmaydi.
+
+`get(currency)` — o'qish (**internetga murojaat qilmaydi**, darhol javob beradi):
+1. Bazadan oxirgi kurslar o'qiladi.
+2. Eskirganlik bo'yicha saralanadi: `FRESH` (≤ 24 soat), `STALE` (24 soat – 3 kun, ⚠️),
+   `EXPIRED` (> 3 kun, ko'rsatilmaydi).
+3. **Eng yaxshi kurs faqat `FRESH` kurslar orasidan tanlanadi:** eng katta `buy` va eng
    kichik `sell`. Teng bo'lsa, hamma teng banklar ko'rsatiladi.
 
-Kutish vaqti: bank.uz'dagi 2 bank yarim soatda bir marta ~5–6 soniya oladi (1,25 s + 3 s
-pauza + 1,25 s). Bu vaqtda bot "yozmoqda..." holatini ko'rsatadi. Qolgan so'rovlar bazadan
-darhol javob oladi.
+**Fon vazifasi** (`bot/services/scheduler.py`):
+
+```python
+async def run_periodically(name: str, job: Callable[[], Awaitable[None]], interval: float,
+                           sleep=asyncio.sleep) -> None:
+    """job() ni darhol, keyin har `interval` soniyada chaqiradi. Xato bo'lsa, log yozib
+    davom etadi; faqat cancel() to'xtatadi."""
+```
+
+- Bot ishga tushganda (`main.py`): `task = asyncio.create_task(run_periodically(
+  "bank_rates", service.refresh_due, interval=5 * 60))`.
+- Vazifa **har 5 daqiqada** uyg'onadi, lekin `refresh_due` faqat vaqti kelgan banklarni
+  yangilaydi. Natijada kurslar har 30 daqiqada yangilanadi, xato bergan bank esa 5 daqiqadan
+  keyin qayta sinab ko'riladi.
+- `job` ichidagi xato (`Exception`) vazifani **o'ldirmaydi**: u `logger.exception` bilan
+  yoziladi va keyingi aylanish odatdagidek davom etadi.
+- **To'g'ri to'xtash:** `main.py` dagi `finally` bloki (baza yopilishidan **oldin**)
+  `task.cancel()` ni chaqiradi, keyin `await task` qiladi (`CancelledError` kutiladi).
+  Shunda vazifa yopilgan bazaga yozmoqchi bo'lib qolmaydi.
+- Bot ishga tushgan zahoti baza bo'sh bo'lishi mumkin: birinchi yangilash ~5–6 soniya oladi
+  (bank.uz: 1,25 s + 3 s pauza + 1,25 s). Shu vaqt ichida "Banklar" bosilsa,
+  `banks.unavailable` xabari chiqadi.
+- 12-bosqichdagi ogohlantirishlar ham shu `run_periodically` dan foydalanadi.
 
 #### 3. Bot ko'rinishi
 
@@ -941,12 +1001,13 @@ Source: bank.uz, banks' open data
 
 | Fayl | Nimani tekshiradi |
 |---|---|
-| `test_banks_base.py` | `is_sane` (Ipoteka `50/150` rad etiladi), eskirganlik chegaralari (24 soat va 3 kun aniq chegarada), `sources.py` da kodlar takrorlanmaydi va provayder nomlari to'g'ri |
+| `test_banks_base.py` | `is_sane`: har bir shart alohida (0 yoki manfiy, `sell < buy`, `sell > buy × 1,5`, CBU'dan ±20% tashqarida, aniq chegarada qabul qilinadi, `cbu_rate=None` bo'lsa 4-shart o'tkazib yuboriladi), haqiqiy misollar (Ipoteka `50/150` rad etiladi, NBU qabul qilinadi); eskirganlik chegaralari (24 soat va 3 kun aniq chegarada); `sources.py` da kodlar takrorlanmaydi va provayder nomlari to'g'ri |
 | `test_open_data.py` | fixture → `BankRate` lar; faqat `BANK`; bo'sh qiymat o'tkazib yuboriladi; JSON emas yoki HTTP xato → `BankResult.error` |
 | `test_bankuz.py` | fixture → USD/EUR/RUB, `Decimal`, vaqt `+05:00`; jadval yo'q → `error`; so'rovlar orasida ≥ 3 s (soxta `sleep` va soat bilan) |
 | `test_database.py` | 2-migratsiya: versiya 2; 1-versiyadagi bazada `users` saqlanadi; qayta ishga tushirish xato bermaydi |
 | `test_bank_repository.py` | upsert (ikkinchi yozuv birinchisini almashtiradi), `Decimal` ↔ matn aniq, `sources.py` tartibi |
-| `test_bank_service.py` | 30 daqiqa kesh (ikkinchi chaqiruvda yuklanmaydi); 5 daqiqalik xato pauzasi; bitta bank xato → qolganlari bor; sayt ishlamasa → bazadagi oxirgi kurs; eskirganlik; eng yaxshi kurs (`STALE` hisobga kirmaydi, tenglik) |
+| `test_bank_service.py` | `refresh_due`: 30 daqiqadan yosh bank yangilanmaydi; 5 daqiqalik xato pauzasi; bitta bank xato → qolganlari yoziladi; `is_sane` dan o'tmagan kurs yozilmaydi; CBU yo'q → 1–3-shartlar bilan yoziladi. `get`: provayder chaqirilmaydi (internetsiz); sayt ishlamasa → bazadagi oxirgi kurs; eskirganlik; eng yaxshi kurs (`STALE` hisobga kirmaydi, tenglik) |
+| `test_scheduler.py` | `job` darhol va keyin har `interval` da chaqiriladi (soxta `sleep`); `job` xatosi vazifani to'xtatmaydi; `cancel()` → vazifa tugaydi (`CancelledError`) |
 | `test_handlers.py` va `test_translated_replies.py` | menyu tugmasi 4 tilda; valyuta tugmasi → xabar tahrirlanadi; javob namunasi 4 tilda; ma'lumot yo'q holati; `bank.uz` havolasi har doim bor |
 
 Vaqt ham tashqaridan beriladi (`now=lambda: datetime(2026, 12, 13, 14, 30, tzinfo=TASHKENT)`),
@@ -957,17 +1018,19 @@ shuning uchun testlar qachon ishga tushirilishidan qat'i nazar bir xil natija be
 Har bir qism oxirida: testlar (`pytest -q`) o'tadi, `PLAN.md` da `[x]` qo'yiladi, commit
 qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
 
-- [ ] **11.2 Asos:** `base.py` (ma'lumot turlari, interfeys, `is_sane`, `freshness`) va
-      `sources.py`; `test_banks_base.py`. Commit: `Add bank rates provider interface`
+- [ ] **11.2 Asos:** `base.py` (ma'lumot turlari, interfeys, `is_sane` CBU ±20% bilan,
+      `freshness`) va `sources.py`; `test_banks_base.py`. Commit: `Add bank rates provider interface`
 - [ ] **11.3 Ochiq ma'lumot provayderi:** `open_data.py` va JSON fixture'lar;
       `test_open_data.py`. Commit: `Add open data bank rates provider`
 - [ ] **11.4 bank.uz provayderi:** `bankuz.py`, Crawl-delay va HTML fixture'lar;
       `test_bankuz.py`. Commit: `Add bank.uz rates provider`
 - [ ] **11.5 Baza:** 2-migratsiya, `bot/db/banks.py`, `database.py` izohi;
       `test_database.py` va `test_bank_repository.py`. Commit: `Add banks and bank_rates tables`
-- [ ] **11.6 Xizmat:** `service.py` (kesh, lock, xato pauzasi, eskirganlik, eng yaxshi kurs)
-      va `python -m bot.services.banks` bilan botsiz sinash; `test_bank_service.py`.
-      Commit: `Add bank rates service`
+- [ ] **11.6 Xizmat va fon vazifasi:** `service.py` (`refresh_due`: 30 daqiqa, xato pauzasi,
+      CBU tekshiruvi; `get`: eskirganlik, eng yaxshi kurs), `scheduler.py`
+      (`run_periodically`), `main.py` da ishga tushirish va to'g'ri to'xtatish,
+      `python -m bot.services.banks` bilan botsiz sinash; `test_bank_service.py` va
+      `test_scheduler.py`. Commit: `Add bank rates service and background updater`
 - [ ] **11.7 Bot:** 4 tildagi matnlar, menyu tugmasi, inline valyuta tugmalari,
       `handlers/banks.py`, `main.py` ga ulash, `help` va `start` matnlari; handler testlari.
       Commit: `Add banks menu`
