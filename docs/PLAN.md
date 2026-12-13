@@ -1466,7 +1466,12 @@ ru:
 
 Har qism oxirida: testlar o'tadi, `[x]`, commit, to'xtab "davom etamizmi?".
 
-- [ ] **12.1 Hisob:** `offers.py` va testlari. Commit: `Add best bank offer calculations`
+- [x] **12.1 Hisob:** `offers.py` va testlari. Commit: `Add best bank offer calculations`
+  - `BankOffer(value, banks)`; `sell_currency`, `buy_currency_cost`, `buy_with_som`,
+    `sell_for_som` — `BankBoard` dagi eng yaxshi narxdan (faqat `FRESH`); yangi kurs yo'q →
+    `None`; yaxlitlash yo'q (ko'rsatishda);
+  - `test_bank_offers.py`: 10 ta test (namuna raqamlari, tenglik, eskirgan kurs, `Decimal`
+    aniqligi, yo'nalish almashmaganini tekshiruvchi "olish ≥ sotish"); **632 passed**
 - [ ] **12.2 Javob:** `render_conversion` yangi ko'rinishi, matnlar (4 tilda), handler'larga
       `bank_rates`; testlar. Commit: `Show best bank rates in conversions`
 - [ ] **12.3 Tugma:** [🏦 Barcha banklar] (yangi xabar), noaniq summa tugmasi; testlar.
