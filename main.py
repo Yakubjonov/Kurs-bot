@@ -16,12 +16,15 @@ from aiogram.types import BotCommand
 from aiogram.utils.token import TokenValidationError
 
 from bot.config import BASE_DIR, DEFAULT_LOG_LEVEL, ConfigError, load_config
+from bot.db.banks import BankRepository
 from bot.db.database import Database, DatabaseError
 from bot.db.users import UserRepository
 from bot.handlers import get_routers
 from bot.handlers.errors import on_error
 from bot.i18n import DEFAULT_LANGUAGE, t
 from bot.middlewares.language import LanguageMiddleware
+from bot.services.banks.service import CHECK_EVERY_SECONDS, BankRatesService
+from bot.services.scheduler import start_periodic, stop_task
 from bot.utils.unrecognized import setup_unrecognized_log
 
 logger = logging.getLogger(__name__)
@@ -84,12 +87,23 @@ async def main() -> None:
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
     db = await Database.connect(config.db_path)
+    bank_task = None
     try:
         dp = create_dispatcher(UserRepository(db))
+
+        # Bank kurslari: fon vazifasi bazaga yozadi, handler'lar bazadan o'qiydi
+        bank_rates = BankRatesService(BankRepository(db))
+        await bank_rates.prepare()
+        dp["bank_rates"] = bank_rates   # handler'da: bank_rates: BankRatesService
+        bank_task = start_periodic("bank_rates", bank_rates.refresh_due, CHECK_EVERY_SECONDS)
+
         logger.info("Bot ishga tushmoqda... (baza: %s)", config.db_path)
         await set_commands(bot)
         await dp.start_polling(bot)
     finally:
+        # Tartib muhim: avval fon vazifasi to'xtaydi, keyin baza yopiladi
+        if bank_task is not None:
+            await stop_task(bank_task)
         await db.close()
         await bot.session.close()
 

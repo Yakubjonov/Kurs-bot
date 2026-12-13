@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.4 (bank.uz provayderi) tugadi, keyingisi 11.5
+> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.6 (xizmat va fon vazifasi) tugadi, keyingisi 11.7 (bot ko'rinishi)
 
 ---
 
@@ -1087,11 +1087,31 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
     sifatida to'g'ri solishtiriladi; vaqt mintaqasisiz vaqt rad etiladi;
   - `test_database.py`: versiya 2; 1-versiyali bazadan yangilanish (tillar saqlanadi);
     `test_bank_repository.py`: 15 ta test; **539 passed**
-- [ ] **11.6 Xizmat va fon vazifasi:** `service.py` (`refresh_due`: 30 daqiqa, xato pauzasi,
+- [x] **11.6 Xizmat va fon vazifasi:** `service.py` (`refresh_due`: 30 daqiqa, xato pauzasi,
       CBU tekshiruvi; `get`: eskirganlik, eng yaxshi kurs), `scheduler.py`
       (`run_periodically`), `main.py` da ishga tushirish va to'g'ri to'xtatish,
       `python -m bot.services.banks` bilan botsiz sinash; `test_bank_service.py` va
       `test_scheduler.py`. Commit: `Add bank rates service and background updater`
+  - `scheduler.py`: `run_periodically` (ish darhol, keyin har `interval`; ish xatosi
+    vazifani to'xtatmaydi), `start_periodic`, `stop_task` (`cancel()` + `await`);
+  - `BankRatesService`: `prepare()` (`sync_banks`); `refresh_due()` — ishga tushgandagi
+    birinchi chaqiruvda **hamma** banklar (bazada yangi kurs bo'lsa ham), keyin faqat
+    30 daqiqadan eskilari, xato bergan bank 5 daqiqa kutadi; banklar provayderlar bo'yicha
+    guruhlanadi; `is_sane` dan o'tmagan kurs saqlanmaydi (yaroqli kursi yo'q bank = xato);
+    log: `Bank kurslari yangilandi: 3/3` (xato bo'lsa `WARNING` va bank nomlari);
+    `get()` faqat bazadan: `BankBoard(quotes, best_buy, best_sell)`, `EXPIRED` yashiriladi,
+    eng yaxshi kurs faqat `FRESH` orasidan, tenglar hammasi;
+  - `main.py`: `prepare()`, `dp["bank_rates"]`, fon vazifasi (har 5 daqiqada uyg'onadi);
+    `finally` da avval vazifa to'xtaydi, keyin baza yopiladi;
+  - `python -m bot.services.banks`: xotiradagi baza bilan to'liq sinov (haqiqiy saytlar):
+    3/3, natija 11.1 dagi namunaga mos (Poytaxt ⚠️, USD eng arzon sotish NBU va Hamkorbank);
+  - **haqiqiy bot sinovi** (2026-12-13 14:56): `data/kursbot.db` 2-migratsiyagacha
+    yangilandi; fon vazifasi boshlandi, polling uni kutmadi; 6 s dan keyin
+    `Bank kurslari yangilandi: 3/3`; SIGINT (Ctrl+C) → `fon vazifasi to'xtadi` →
+    `Bot to'xtatildi.`, chiqish kodi 0. To'xtashda aiogram'ning
+    `Failed to fetch updates - ServerDisconnectedError` qatori chiqdi (polling uzilishi;
+    to'xtashga ta'sir qilmadi; 11.6 dan oldin ham bormi — tekshirilmagan);
+  - 25 ta yangi test (`test_scheduler.py` 5, `test_bank_service.py` 20); **564 passed**
 - [ ] **11.7 Bot:** 4 tildagi matnlar, menyu tugmasi, inline valyuta tugmalari,
       `handlers/banks.py`, `main.py` ga ulash, `help` va `start` matnlari; handler testlari.
       Commit: `Add banks menu`
@@ -1112,11 +1132,13 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
 **Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot),
 10-bosqich (loglar) — hammasi GitHub'da. Testlar: **420 passed**.
 11-bosqich (bank kurslari): 11.0 tadqiqot, 11.1 reja, 11.2 asos (`base.py`, `sources.py`),
-11.3 `open_data.py`, 11.4 `bankuz.py` tugadi; mantiqiy tekshiruv yumshatildi (2 baravar, ±35%).
-Testlar: **523 passed**.
+11.3 `open_data.py`, 11.4 `bankuz.py`, 11.5 baza (2-migratsiya, `bot/db/banks.py`),
+11.6 xizmat va fon vazifasi (`service.py`, `scheduler.py`, `main.py`) tugadi; mantiqiy
+tekshiruv yumshatildi (2 baravar, ±35%). Testlar: **564 passed**. Bot ishga tushganda kurslar
+bazaga yoziladi, lekin hali ko'rsatilmaydi (menyu tugmasi yo'q).
 
-**Keyingi qadam:** 11.5 — baza: 2-migratsiya (`banks`, `bank_rates`) va `bot/db/banks.py`
-(reja: "11.1 Reja" bo'limi). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
+**Keyingi qadam:** 11.7 — bot ko'rinishi: 4 tildagi matnlar, "🏦 Banklar" tugmasi, inline
+valyuta tugmalari, `handlers/banks.py` (xizmat `bank_rates` nomi bilan handler'ga keladi). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
 AllRatesToday'dan voz kechilgan, `.env` da uning kaliti yo'q.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
