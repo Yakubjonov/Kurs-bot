@@ -119,13 +119,14 @@ def test_sample_message_uz_cyrillic() -> None:
     assert "🏛 Марказий банк: 12 185,77 сўм" in text
 
 
-def test_english_numbers_and_full_month_name() -> None:
+def test_english_numbers_and_short_month_name() -> None:
+    """Oy qisqa, botning qolgan qismidagi kabi ("Dec 11, 2026")."""
     rows = [*SAMPLE, stored("x", "Xbank", "12100", "12250", at(12, 20, 15))]   # kecha, 19 soat
     lines = format_board(board(rows), CBU_USD, "en").splitlines()
     assert "     <b>NBU, Hamkorbank — 12,240 UZS</b>" in lines
     assert "NBU · 🕒 14:31" in lines
-    assert "Xbank · 🕒 December 12, 20:15" in lines
-    assert "Poytaxt bank · ⚠️ December 12, 09:00" in lines
+    assert "Xbank · 🕒 Dec 12, 20:15" in lines
+    assert "Poytaxt bank · ⚠️ Dec 12, 09:00" in lines
     assert "   Buy 12,240 · Sell 12,150" in lines
 
 
@@ -199,13 +200,13 @@ def test_som_only_in_best_lines_and_cbu() -> None:
 
 @pytest.mark.parametrize("lang", LANGUAGES)
 def test_bank_lines_fit_phone_screen(lang: str) -> None:
-    """Bank qatorlari ~32 belgi. Eng uzuni: inglizcha "Poytaxt bank · ⚠️ December 12, 09:00"
-    (35; oyning to'liq nomi dizaynda tanlangan). Ko'rinmas U+FE0F (⚠️ ichida) sanalmaydi."""
+    """Bank qatorlari ~32 belgi (eng uzuni ruscha "   Купить 12 240 · Продать 12 150" — 33).
+    Ko'rinmas U+FE0F (⚠️ ichida) sanalmaydi."""
     rows = [*SAMPLE, stored("x", "Hamkorbank", "12100", "12250", at(12, 20, 15))]
     text = format_board(board(rows), CBU_USD, lang)
     bank_lines = [line.replace("️", "") for line in text.splitlines() if "·" in line]
     assert len(bank_lines) == 8
-    assert max(len(line) for line in bank_lines) <= (35 if lang == "en" else 33)
+    assert max(len(line) for line in bank_lines) <= 33
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)

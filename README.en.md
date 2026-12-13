@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14"></a>
   <a href="https://docs.aiogram.dev/"><img src="https://img.shields.io/badge/aiogram-3.34-2CA5E0?logo=telegram&logoColor=white" alt="aiogram 3.34"></a>
-  <img src="https://img.shields.io/badge/tests-420%20passed-brightgreen?logo=pytest&logoColor=white" alt="420 tests">
+  <img src="https://img.shields.io/badge/tests-622%20passed-brightgreen?logo=pytest&logoColor=white" alt="622 tests">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT license"></a>
 </p>
 
@@ -16,7 +16,7 @@
 </p>
 
 A Telegram bot that shows the official exchange rates of the Central Bank of Uzbekistan
-(cbu.uz) and converts amounts. The bot speaks **4 languages**: Uzbek (Latin and Cyrillic),
+(cbu.uz), compares bank exchange rates and converts amounts. The bot speaks **4 languages**: Uzbek (Latin and Cyrillic),
 Russian and English.
 
 <table>
@@ -43,6 +43,8 @@ It copes with typos too.
 ## Features
 
 - **💵 Rates**: today's official USD, EUR and RUB rates and the change since yesterday
+- **🏦 Banks**: cash desk rates for dollars, euros and roubles at banks: where to buy cheaper
+  and sell for more ([see below](#-banks))
 - **🔄 Convert**: UZS ↔ dollar, euro, rouble, and currency to currency
 - **4 languages**: the first `/start` asks for a language; change it later with `/language`,
   `/til` or the "🌐 Language" button. The choice is stored in a database
@@ -103,15 +105,63 @@ language is used.
    • 100k UZS in dollars, 100 dollars in euros
 ```
 
+## 🏦 Banks
+
+The "🏦 Banks" button shows the dollar rate at once. The buttons under the message switch the
+currency: no new message is sent, the same one is updated.
+
+```
+👤 🏦 Banks
+
+🤖 🏦 Dollar rates at banks
+
+   🛒 Cheapest to buy dollars:
+        NBU, Hamkorbank — 12,240 UZS
+   💰 Best price to sell dollars:
+        NBU — 12,150 UZS
+
+   NBU · 🕒 15:01
+      Buy 12,240 · Sell 12,150
+   Hamkorbank · 🕒 15:16
+      Buy 12,240 · Sell 12,130
+   Poytaxt bank · ⚠️ Dec 12, 09:00
+      Buy 12,230 · Sell 12,120
+
+   ⚠️ — updated more than 24 hours ago
+   🏛 Central Bank: 12,185.77 UZS
+   Cash exchange rates at bank branches.
+   Source: bank.uz, bank websites
+
+   [ 🇺🇸 USD ✓ ] [ 🇪🇺 EUR ] [ 🇷🇺 RUB ]
+```
+
+- **Buy / Sell** from the user's point of view: "Buy" — you buy the currency (the bank's
+  selling rate), "Sell" — you sell the currency (the bank's buying rate).
+- **Banks and sources:**
+  - NBU and Hamkorbank — [bank.uz](https://bank.uz/currency) (rates published by the banks
+    themselves);
+  - Poytaxt bank — the bank's open data (JSON on its website).
+
+  Adding a bank takes one line in `bot/services/banks/sources.py`.
+- **Updates:** a background task writes the rates to the database every 30 minutes, and the
+  bot answers from the database instantly. Every rate shows when the bank itself updated it:
+  rates older than 24 hours get ⚠️, rates older than 3 days are hidden. The best rates are
+  picked only from rates younger than 24 hours.
+- **Validation:** clearly wrong rates (a lost zero, swapped columns, more than ±35% away from
+  the Central Bank rate) are not stored.
+
+> **Note:** the rates are for information only. The actual rate at a bank's cash desk may
+> differ: check with the bank before exchanging money.
+
 ## Tech stack
 
 - **Python 3.14**
 - **[aiogram 3](https://docs.aiogram.dev/)**: async framework for the Telegram Bot API
-- **aiohttp**: requests to the cbu.uz API
-- **[aiosqlite](https://github.com/omnilib/aiosqlite)**: SQLite database (user language)
+- **aiohttp**: requests to the cbu.uz API, bank.uz and bank websites
+- **[aiosqlite](https://github.com/omnilib/aiosqlite)**: SQLite database (user language, bank rates)
 - **[rapidfuzz](https://github.com/rapidfuzz/RapidFuzz)**: typo-tolerant word matching
 - **TOML** (`tomllib`): translation files
-- **pytest**: 420 tests
+- **pytest**: 622 tests
 - **python-dotenv**: reads the token from `.env`
 
 ## Project structure
@@ -133,17 +183,26 @@ Kurs-bot/
 │   │   └── language.py      # finds the user's language for every update
 │   ├── db/
 │   │   ├── database.py      # SQLite connection and migrations
-│   │   └── users.py         # user language
+│   │   ├── users.py         # user language
+│   │   └── banks.py         # banks and their latest rates
 │   ├── handlers/            # replies to Telegram updates
 │   │   ├── start.py         #   /start
 │   │   ├── language.py      #   /til, /language, language buttons
 │   │   ├── help.py          #   /help and "Help"
 │   │   ├── rates.py         #   "Rates"
+│   │   ├── banks.py         #   "Banks" and currency buttons
 │   │   ├── converter.py     #   conversion
 │   │   ├── fallback.py      #   unknown command, sticker, outdated button
 │   │   └── errors.py        #   unexpected errors
 │   ├── services/
-│   │   └── cbu_api.py       # Central Bank API: cache, retry
+│   │   ├── cbu_api.py       # Central Bank API: cache, retry
+│   │   ├── scheduler.py     # background task: run a job every N seconds
+│   │   └── banks/           # bank rates
+│   │       ├── base.py      #   shared types, provider interface, checks
+│   │       ├── sources.py   #   list of banks (which bank, where from)
+│   │       ├── bankuz.py    #   bank.uz pages (with Crawl-delay)
+│   │       ├── open_data.py #   banks' open data (JSON)
+│   │       └── service.py   #   refresh (background task) and read (bot)
 │   └── utils/
 │       ├── parser.py        # amount parsing (core logic)
 │       ├── formatting.py    # numbers, dates and the som sign per language
@@ -151,11 +210,12 @@ Kurs-bot/
 ├── data/                    # kursbot.db (created automatically, not in Git)
 ├── docs/                    # work plan (PLAN.md), logo and screenshots
 ├── tests/                   # pytest tests
+│   └── fixtures/banks/      #   saved copies of website responses
 └── LICENSE                  # MIT
 ```
 
 `handlers/` deals only with Telegram. The core logic (`parser.py`, `cbu_api.py`,
-`formatting.py`) does not depend on Telegram and is tested on its own.
+`formatting.py`, `services/banks/`) does not depend on Telegram and is tested on its own.
 
 ## Getting started
 
@@ -222,8 +282,8 @@ every `<code>` example in the texts.
 "💵 Kurslar", "💵 Курсы" and "💵 Rates" all work the same.
 
 **Database.** SQLite with migrations tracked by `PRAGMA user_version`. Each migration runs in
-one transaction, so it can never be half-applied. Future tables (rate alerts, bank rates)
-will be added as new migrations.
+one transaction, so it can never be half-applied. Migration 1 adds users, migration 2 adds
+banks and their rates. Future tables (rate alerts) will be added as new migrations too.
 
 ## How amounts are parsed
 
@@ -266,11 +326,16 @@ asked one.
   their language
 - Inline button data (amount, currency, language) is validated before use
 - Money is calculated with `Decimal`, not `float` (no `0.1 + 0.2` surprises)
+- If one bank's website is down, the other banks are still shown; that bank's last saved
+  rate is shown with its time, and the site is asked again after 5 minutes
+- When the bot stops, the background task shuts down cleanly before the database is closed
 
-## Data source
+## Data sources
 
-Rates: [Central Bank of the Republic of Uzbekistan](https://cbu.uz/en/arkhiv-kursov-valyut/),
-public JSON API.
+- Central Bank rates: [Central Bank of the Republic of Uzbekistan](https://cbu.uz/en/arkhiv-kursov-valyut/),
+  public JSON API.
+- Bank rates: [bank.uz](https://bank.uz/currency) (NBU, Hamkorbank) and the banks' open data
+  (Poytaxt bank). Cash desk rates only.
 
 ## License
 

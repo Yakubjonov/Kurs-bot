@@ -138,8 +138,6 @@ decimal = ","
 # Sana: {day}, {month}, {year}, {month_name} (pastdagi ro'yxatdan)
 date = "{day:02}.{month:02}.{year}"
 months = "yanvar fevral mart aprel may iyun iyul avgust sentabr oktabr noyabr dekabr"
-# Oyning to'liq nomi (inglizchada "December", qisqasi "Dec")
-months_long = "yanvar fevral mart aprel may iyun iyul avgust sentabr oktabr noyabr dekabr"
-# Vaqt: bugungi — faqat soat; boshqa kun — sana bilan. {month_name}: months_long dan
+# Vaqt: bugungi — faqat soat; boshqa kun — sana bilan. {month_name}: months dan
 time = "{hour:02}:{minute:02}"
 datetime = "{day:02}.{month:02} {hour:02}:{minute:02}"

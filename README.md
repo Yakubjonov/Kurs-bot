@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14"></a>
   <a href="https://docs.aiogram.dev/"><img src="https://img.shields.io/badge/aiogram-3.34-2CA5E0?logo=telegram&logoColor=white" alt="aiogram 3.34"></a>
-  <img src="https://img.shields.io/badge/tests-420%20passed-brightgreen?logo=pytest&logoColor=white" alt="420 ta test">
+  <img src="https://img.shields.io/badge/tests-622%20passed-brightgreen?logo=pytest&logoColor=white" alt="622 ta test">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT litsenziyasi"></a>
 </p>
 
@@ -15,8 +15,8 @@
   <b>O'zbekcha</b> · <a href="README.ru.md">Русский</a> · <a href="README.en.md">English</a>
 </p>
 
-O'zbekiston Markaziy banki (cbu.uz) kurslarini ko'rsatuvchi va summalarni hisoblovchi Telegram bot.
-Bot **4 tilda** ishlaydi: o'zbekcha (lotin va kirill), ruscha va inglizcha.
+O'zbekiston Markaziy banki (cbu.uz) kurslarini ko'rsatuvchi, banklar kurslarini solishtiruvchi
+va summalarni hisoblovchi Telegram bot. Bot **4 tilda** ishlaydi: o'zbekcha (lotin va kirill), ruscha va inglizcha.
 
 <table>
   <tr>
@@ -41,6 +41,8 @@ Bot odam yozganidek yozilgan summani tushunadi: `100 ming necha dollar`, `100 м
 ## Imkoniyatlar
 
 - **💵 Kurslar**: USD, EUR va RUB ning bugungi rasmiy kursi va kechagiga nisbatan o'zgarishi
+- **🏦 Banklar**: banklarning kassadagi dollar, yevro va rubl kurslari: qayerda arzon olish va
+  qimmat sotish mumkin ([pastga qarang](#-banklar))
 - **🔄 Hisoblash**: so'm ↔ dollar, yevro, rubl, shuningdek valyutadan valyutaga
 - **4 til**: birinchi `/start` da til so'raladi, keyin `/til`, `/language` yoki
   "🌐 Til" tugmasi bilan o'zgartiriladi. Tanlov bazada saqlanadi
@@ -108,15 +110,62 @@ va yangi tilda javob beradi. Til hali tanlanmagan bo'lsa, Telegram ilovasi tili 
    • 100 ming necha dollar, 100 dollar necha evro
 ```
 
+## 🏦 Banklar
+
+"🏦 Banklar" tugmasi bosilganda darhol dollar kursi chiqadi. Valyuta xabar ostidagi tugmalar
+bilan almashtiriladi: yangi xabar kelmaydi, shu xabar yangilanadi.
+
+```
+👤 🏦 Banklar
+
+🤖 🏦 Banklarda dollar kursi
+
+   🛒 Dollar olish uchun eng arzon:
+        NBU, Hamkorbank — 12 240 so'm
+   💰 Dollar sotish uchun eng qimmat:
+        NBU — 12 150 so'm
+
+   NBU · 🕒 15:01
+      Olish 12 240 · Sotish 12 150
+   Hamkorbank · 🕒 15:16
+      Olish 12 240 · Sotish 12 130
+   Poytaxt bank · ⚠️ 12.12 09:00
+      Olish 12 230 · Sotish 12 120
+
+   ⚠️ — 24 soatdan oldin yangilangan
+   🏛 Markaziy bank: 12 185,77 so'm
+   Kassadagi naqd pul kurslari.
+   Manba: bank.uz, banklar saytlari
+
+   [ 🇺🇸 USD ✓ ] [ 🇪🇺 EUR ] [ 🇷🇺 RUB ]
+```
+
+- **Olish / Sotish** foydalanuvchi nuqtai nazaridan: "Olish" — siz valyuta sotib olasiz
+  (bankning sotish kursi), "Sotish" — siz valyutani sotasiz (bankning sotib olish kursi).
+- **Banklar va manbalar:**
+  - NBU va Hamkorbank — [bank.uz](https://bank.uz/currency) (banklar o'zi e'lon qilgan kurs);
+  - Poytaxt bank — bankning ochiq ma'lumotlari (saytidagi JSON).
+
+  Yangi bank qo'shish uchun `bot/services/banks/sources.py` ga bitta qator yoziladi.
+- **Yangilanish:** fon vazifasi kurslarni har 30 daqiqada bazaga yozadi, bot esa bazadan
+  darhol javob beradi. Har bir kurs yonida bankning o'zi yangilagan vaqt turadi: 24 soatdan
+  eskisi ⚠️ bilan chiqadi, 3 kundan eskisi ko'rsatilmaydi. Eng yaxshi kurslar faqat 24 soatdan
+  yangi kurslar orasidan tanlanadi.
+- **Tekshiruv:** aniq xato kurslar (yo'qolgan nol, almashgan ustunlar, Markaziy bank kursidan
+  ±35% dan ko'p farq) saqlanmaydi.
+
+> **Eslatma:** kurslar ma'lumot uchun berilgan. Bank kassasidagi haqiqiy kurs farq qilishi
+> mumkin: valyuta almashtirishdan oldin bankning o'zidan aniqlang.
+
 ## Texnologiyalar
 
 - **Python 3.14**
 - **[aiogram 3](https://docs.aiogram.dev/)**: Telegram Bot API uchun asinxron kutubxona
-- **aiohttp**: cbu.uz API'siga so'rovlar
-- **[aiosqlite](https://github.com/omnilib/aiosqlite)**: SQLite bazasi (foydalanuvchi tili)
+- **aiohttp**: cbu.uz API'si, bank.uz va banklar saytlariga so'rovlar
+- **[aiosqlite](https://github.com/omnilib/aiosqlite)**: SQLite bazasi (foydalanuvchi tili, bank kurslari)
 - **[rapidfuzz](https://github.com/rapidfuzz/RapidFuzz)**: imlo xatolariga chidamli so'z qidirish
 - **TOML** (`tomllib`): tarjima fayllari
-- **pytest**: 420 ta test
+- **pytest**: 622 ta test
 - **python-dotenv**: tokenni `.env` faylidan o'qish
 
 ## Loyiha tuzilmasi
@@ -138,17 +187,26 @@ Kurs-bot/
 │   │   └── language.py      # har bir xabarda foydalanuvchi tilini aniqlash
 │   ├── db/
 │   │   ├── database.py      # SQLite ulanishi va migratsiyalar
-│   │   └── users.py         # foydalanuvchi tili
+│   │   ├── users.py         # foydalanuvchi tili
+│   │   └── banks.py         # banklar va ularning oxirgi kurslari
 │   ├── handlers/            # Telegram xabarlariga javoblar
 │   │   ├── start.py         #   /start
 │   │   ├── language.py      #   /til, /language, til tugmalari
 │   │   ├── help.py          #   /help va "Yordam"
 │   │   ├── rates.py         #   "Kurslar"
+│   │   ├── banks.py         #   "Banklar" va valyuta tugmalari
 │   │   ├── converter.py     #   hisoblash
 │   │   ├── fallback.py      #   noma'lum buyruq, stiker, eski tugma
 │   │   └── errors.py        #   kutilmagan xatolar
 │   ├── services/
-│   │   └── cbu_api.py       # Markaziy bank API: kesh, qayta urinish
+│   │   ├── cbu_api.py       # Markaziy bank API: kesh, qayta urinish
+│   │   ├── scheduler.py     # fon vazifasi: ishni har N soniyada bajarish
+│   │   └── banks/           # bank kurslari
+│   │       ├── base.py      #   umumiy turlar, provayder interfeysi, tekshiruvlar
+│   │       ├── sources.py   #   banklar ro'yxati (qaysi bank, qayerdan)
+│   │       ├── bankuz.py    #   bank.uz sahifalari (Crawl-delay bilan)
+│   │       ├── open_data.py #   banklarning ochiq ma'lumotlari (JSON)
+│   │       └── service.py   #   yangilash (fon vazifasi) va o'qish (bot)
 │   └── utils/
 │       ├── parser.py        # summani "o'qish" (asosiy mantiq)
 │       ├── formatting.py    # son, sana va so'm belgisi tilga mos
@@ -156,11 +214,12 @@ Kurs-bot/
 ├── data/                    # kursbot.db (avtomatik yaratiladi, Git'ga yuklanmaydi)
 ├── docs/                    # ish rejasi (PLAN.md), logotip va skrinshotlar
 ├── tests/                   # pytest testlari
+│   └── fixtures/banks/      #   saytlar javoblarining saqlangan nusxalari
 └── LICENSE                  # MIT
 ```
 
 `handlers/` faqat Telegram bilan ishlaydi. Asosiy mantiq (`parser.py`, `cbu_api.py`,
-`formatting.py`) Telegram'ga bog'liq emas, shuning uchun alohida test qilinadi.
+`formatting.py`, `services/banks/`) Telegram'ga bog'liq emas, shuning uchun alohida test qilinadi.
 
 ## Ishga tushirish
 
@@ -228,8 +287,9 @@ foydalanuvchi tilini bazadan oladi (xotirada keshlanadi) va handler'ga `lang` qi
 taniydi, shuning uchun "💵 Kurslar", "💵 Курсы" va "💵 Rates" bir xil ishlaydi.
 
 **Baza.** SQLite, migratsiyalar `PRAGMA user_version` bo'yicha. Har bir migratsiya bitta
-tranzaksiyada bajariladi: yarim bajarilib qolmaydi. Kelajakdagi jadvallar (kurs
-ogohlantirishlari, bank kurslari) yangi migratsiya sifatida qo'shiladi.
+tranzaksiyada bajariladi: yarim bajarilib qolmaydi. 1-migratsiya — foydalanuvchilar,
+2-migratsiya — banklar va bank kurslari. Kelajakdagi jadvallar (kurs ogohlantirishlari) ham
+yangi migratsiya sifatida qo'shiladi.
 
 ## Summa qanday o'qiladi
 
@@ -271,11 +331,16 @@ valyuta so'ralgan valyuta hisoblanadi: `100 dollar necha so'm` → dollardan so'
   xabar oladi
 - Inline tugma ma'lumoti (summa, valyuta, til) ishlatishdan oldin tekshiriladi
 - Pul hisob-kitobi `float` emas, `Decimal` bilan qilinadi (`0.1 + 0.2` xatosi bo'lmaydi)
+- Bitta bank sayti ishlamasa, qolgan banklar ko'rinaveradi; o'sha bankning oxirgi saqlangan
+  kursi vaqti bilan birga ko'rsatiladi, sayt 5 daqiqadan keyin qayta so'raladi
+- Bot to'xtaganda fon vazifasi baza yopilishidan oldin tartib bilan to'xtaydi
 
 ## Ma'lumot manbai
 
-Kurslar: [O'zbekiston Respublikasi Markaziy banki](https://cbu.uz/uz/arkhiv-kursov-valyut/),
-ochiq JSON API.
+- Markaziy bank kurslari: [O'zbekiston Respublikasi Markaziy banki](https://cbu.uz/uz/arkhiv-kursov-valyut/),
+  ochiq JSON API.
+- Banklar kurslari: [bank.uz](https://bank.uz/currency) (NBU, Hamkorbank) va banklarning ochiq
+  ma'lumotlari (Poytaxt bank). Faqat kassadagi naqd pul kurslari.
 
 ## Litsenziya
 

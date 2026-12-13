@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.7 (bot ko'rinishi) tugadi, keyingisi 11.8 (foydalanuvchi tekshiruvi, README)
+> **Hozirgi bosqich:** 11-bosqich (bank kurslari) tugadi va GitHub'da; keyingisi 12-bosqich ("aqlli" hisoblash bank kurslari bilan, g'oya "Keyingi sessiya uchun" bo'limida)
 
 ---
 
@@ -1020,10 +1020,10 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
     11.6 da qo'shilgan);
   - `keyboards.py`: menyu 3 qator, `BankCurrency` (`bank:USD`), `bank_currency_menu`;
   - `formatting.py`: `format_time`, `format_day_time`; tillarda `format.time`,
-    `format.datetime`, `format.months_long`;
+    `format.datetime` (11.8 da `format.months_long` olib tashlandi, pastga qarang);
   - `python -m bot.services.banks` ham "olish / sotish" ko'rinishiga o'tdi;
-  - qator uzunligi: uz/ru ≤ 33 belgi; inglizchada eng uzuni 35 ta
-    (`Poytaxt bank · ⚠️ December 12, 09:00`, oyning to'liq nomi tufayli) — test bilan;
+  - qator uzunligi: hamma tillarda ≤ 33 belgi (eng uzuni ruscha
+    `   Купить 12 240 · Продать 12 150`) — test bilan;
   - haqiqiy bazadagi kurslar bilan ko'rinish tekshirildi (13.12 15:17): namuna bilan bir xil;
   - **`ServerDisconnectedError` tekshiruvi:** bot SIGINT (Ctrl+C bilan bir xil,
     `_thread.interrupt_main`) bilan to'xtatildi. Hozirgi kodda va 11.6 dan oldingi
@@ -1034,9 +1034,21 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
     xatti-harakati (ochiq uzun so'rov uziladi). Zarari yo'q, tuzatish shart emas;
   - 58 ta yangi test (`test_banks_handler.py` 48, `test_bank_service.py` 4, menyu
     tugmasi testlari 5, `test_cbu_api.py` 1); **622 passed**
-- [ ] **11.8 Yakun:** foydalanuvchi botni ishga tushirib tekshiradi; README (3 tilda):
+- [x] **11.8 Yakun:** foydalanuvchi botni ishga tushirib tekshiradi; README (3 tilda):
       yangi imkoniyat va manbalar (bank.uz havolasi bilan); badge'dagi test soni;
       GitHub'ga yuklash (foydalanuvchi bilan). Commit: `Document bank rates`
+  - foydalanuvchi Telegram'da tekshirdi: hammasi ishlaydi;
+  - foydalanuvchi so'rovi bilan tuzatish: inglizcha sanada oy **qisqa**, botning qolgan
+    qismidagi kabi (`⚠️ Dec 12, 09:00`, `December 12` emas). `format_day_time` endi
+    `format.months` ni ishlatadi; `format.months_long` 4 tildan olib tashlandi; testlar
+    yangilandi (qator chegarasi hamma tillarda 33);
+  - README (uz, ru, en): "🏦 Banklar" bo'limi (misol, banklar va manbalar, qoidalar,
+    "kurslar ma'lumot uchun, kassada farq qilishi mumkin" eslatmasi), imkoniyatlar,
+    yangi fayllar tuzilmada, 2-migratsiya, xatolarga chidamlilik, manbalar;
+    badge va texnologiyalarda **622** ta test;
+  - 11-bosqich commit'lari GitHub'ga yuklandi (push).
+
+**11-bosqich tugadi (2026-12-13).**
 
 **Ma'lum cheklovlar:**
 - Poytaxt kursi har kuni ~09:00 da e'lon qilinadi. Dam olish kunlari u 24 soatdan oshib,
@@ -1113,7 +1125,8 @@ Manba: bank.uz, banklar saytlari
   - bugungi: faqat soat — `🕒 14:31`;
   - oldingi kun (lekin 24 soatdan yosh): sana bilan — `🕒 12.12 20:15`;
   - eskirgan: `⚠️ 12.12 09:00`;
-  - ingliz tilida sana: `🕒 December 12, 20:15` (oyning to'liq nomi).
+  - ingliz tilida sana: `🕒 Dec 12, 20:15` (11.8 da qisqa oy nomiga o'tildi; dastlab
+    `December 12` edi).
 - "⚠️ — 24 soatdan oldin yangilangan" izohi **faqat** ro'yxatda eskirgan kurs bo'lsa chiqadi.
 - "so'm" faqat eng yaxshi kurslarning 2 qatorida (va Markaziy bank qatorida). Har bank 2
   qator; qator ~32 belgidan oshmasin (telefon ekraniga sig'sin).
@@ -1171,7 +1184,7 @@ Kirill matnlar qo'lda yoziladi (ў, қ, ғ, ҳ; `рубль`, qo'shimcha bilan `
 - `locales/*.toml`: `menu.banks`; `[banks]` (umumiy matnlar) va `[banks.USD]`,
   `[banks.EUR]`, `[banks.RUB]` (`title`, `best_buy`, `best_sell`: ruschada kelishiklar
   har xil, shuning uchun har valyutaga to'liq jumla); `format.datetime`,
-  `format.months_long` (inglizcha oyning to'liq nomi uchun).
+  `format.time` (11.8 gacha `format.months_long` ham bor edi, keyin olib tashlandi).
 - `bot/services/banks/service.py`: `customer_prices`, `BankBoard` (`quotes` yangi tartibda,
   `cheapest_to_buy`, `best_to_sell`, `ready`, `checked_at`).
 - `bot/services/cbu_api.py`: `cached_rates()` — keshdagi kurslar yoki `None`.
@@ -1188,7 +1201,7 @@ Kirill matnlar qo'lda yoziladi (ў, қ, ғ, ҳ; `рубль`, qo'shimcha bilan `
 - eng yaxshi kurs faqat yangilardan; tenglikda hamma banklar; hammasi eski → bitta qator;
 - ikki xil bo'sh holat (`ready` bilan va usiz);
 - "⚠️ — ..." izohi faqat eskirgan kurs bo'lsa;
-- vaqt: bugun / kecha / eskirgan; inglizcha to'liq oy nomi;
+- vaqt: bugun / kecha / eskirgan; inglizcha qisqa oy nomi (`Dec 12`, 11.8 dan);
 - Markaziy bank qatori: bor / yo'q;
 - tugma → xabar tahrirlanadi (yangi xabar emas), `callback.answer()` chaqiriladi,
   "message is not modified" jim, soxta valyuta → `old_button`;
@@ -1198,19 +1211,40 @@ Kirill matnlar qo'lda yoziladi (ў, қ, ғ, ҳ; `рубль`, qo'shimcha bilan `
 
 ## Keyingi sessiya uchun (2026-12-13 holati)
 
-**Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot),
-10-bosqich (loglar) — hammasi GitHub'da. Testlar: **420 passed**.
-11-bosqich (bank kurslari): 11.0 tadqiqot, 11.1 reja, 11.2 asos (`base.py`, `sources.py`),
-11.3 `open_data.py`, 11.4 `bankuz.py`, 11.5 baza (2-migratsiya, `bot/db/banks.py`),
-11.6 xizmat va fon vazifasi (`service.py`, `scheduler.py`, `main.py`), 11.7 bot ko'rinishi
-("🏦 Banklar" tugmasi, `handlers/banks.py`, 4 tildagi matnlar) tugadi; mantiqiy tekshiruv
-yumshatildi (2 baravar, ±35%). Testlar: **622 passed**. 11-bosqich commit'lari hali GitHub'ga
-yuklanmagan (push 11.8 da, foydalanuvchi bilan).
+**Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot), 10-bosqich (loglar),
+**11-bosqich (bank kurslari)** — hammasi GitHub'da. Testlar: **622 passed**.
+11-bosqich: 11.0 tadqiqot, 11.1 reja, 11.2 asos (`base.py`, `sources.py`), 11.3
+`open_data.py`, 11.4 `bankuz.py`, 11.5 baza (2-migratsiya, `bot/db/banks.py`), 11.6 xizmat
+va fon vazifasi (`service.py`, `scheduler.py`, `main.py`), 11.7 bot ko'rinishi ("🏦 Banklar"
+tugmasi, `handlers/banks.py`), 11.8 README (3 tilda) va inglizcha qisqa oy nomi. Mantiqiy
+tekshiruv yumshatilgan (2 baravar, ±35%). AllRatesToday'dan voz kechilgan, `.env` da uning
+kaliti yo'q.
 
-**Keyingi qadam:** 11.8 — foydalanuvchi botni Telegram'da tekshiradi; README (3 tilda):
-yangi imkoniyat va manbalar (bank.uz havolasi bilan), badge'dagi test soni; GitHub'ga
-yuklash. Bank jadvallari 2-migratsiya, `alerts` 3-migratsiyaga o'tadi (12-bosqich).
-AllRatesToday'dan voz kechilgan, `.env` da uning kaliti yo'q.
+**Keyingi qadam: 12-bosqich — bitta "aqlli" hisoblash (bank kurslari bilan).** Hali faqat
+g'oya: boshlashdan oldin batafsil reja yoziladi va foydalanuvchi tasdiqlaydi.
+
+- Foydalanuvchi summa yozganda (`100 $`, `1 mln necha dollar`) javobda Markaziy bank kursi
+  bo'yicha natija bilan **birga eng yaxshi bank kurslari** chiqadi:
+  - valyuta **olish** kerak bo'lsa (so'm → valyuta): eng arzon olish mumkin bo'lgan bank(lar)
+    va shu kursda qancha valyuta olinishi;
+  - valyutani **sotish** kerak bo'lsa (valyuta → so'm): eng qimmat sotish mumkin bo'lgan
+    bank(lar) va qancha so'm olinishi;
+  - **teskari hisoblash** ham: "100 $ olish uchun qancha so'm kerak" va "1 mln so'mga
+    qancha dollar".
+- Natija ostida **[🏦 Barcha banklar]** tugmasi: shu valyuta bo'yicha 11.7 dagi banklar
+  ro'yxatini ochadi.
+- Mavjud qismlardan foydalaniladi: `customer_prices` (olish/sotish bitta joyda),
+  `BankRatesService.get` (faqat 24 soatdan yosh kurslardan eng yaxshisi), `converter.py`
+  va `parser.py` (summani o'qish).
+- **Qarorlar (foydalanuvchi):**
+  - bank logotiplari qo'yilmaydi;
+  - alohida bank ichidagi hisoblash (masalan, "NBU da 100 $ qancha") qilinmaydi:
+    foydalanuvchi uchun oddiyroq bo'lsin — faqat eng yaxshi kurslar va "Barcha banklar".
+- Rejada hal qilinadigan savollar: yangi kurs (24 soatdan yosh) bo'lmasa nima chiqadi
+  (faqat Markaziy bank natijasi?); valyutadan valyutaga (`100 $ necha yevro`) hisoblashda
+  bank kurslari ko'rsatiladimi; javob uzunligi telefon ekraniga sig'ishi.
+- Kurs ogohlantirishlari (`alerts`, 3-migratsiya, `run_periodically` dan foydalanadi)
+  12-bosqichdan keyinga qoldi; raqami keyin belgilanadi.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
 - `[format] months` = `январь февраль ... декабрь` (`ь` bilan) — 101-qator;

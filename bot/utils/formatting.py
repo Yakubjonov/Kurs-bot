@@ -57,8 +57,8 @@ def format_time(moment: datetime, lang: str = DEFAULT_LANGUAGE) -> str:
 
 
 def format_day_time(moment: datetime, lang: str = DEFAULT_LANGUAGE) -> str:
-    """Sana va soat (yilsiz): "12.12 20:15" yoki "December 12, 20:15"."""
-    month_names = t(lang, "format.months_long").split()
+    """Sana va soat (yilsiz): "12.12 20:15" yoki "Dec 12, 20:15"."""
+    month_names = t(lang, "format.months").split()
     return t(
         lang,
         "format.datetime",
