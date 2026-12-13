@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 10-bosqich (loglar) tugadi va GitHub'ga yuklangan
+> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.0 manbalarni o'rganish tugadi
 
 ---
 
@@ -518,14 +518,79 @@ yo'qolib ketadi.
 
 ---
 
+## 11-bosqich: bank kurslari
+
+Maqsad: Markaziy bank kursidan tashqari, tijorat banklarining **sotib olish** va
+**sotish** kurslarini ko'rsatish (masalan, "dollarni qaysi bank qimmatroq oladi").
+
+### 11.0 Manbalarni o'rganish va solishtirish (2026-12-13)
+
+- [x] Manbalar topildi va tekshirildi (natijalar pastda)
+- [x] Tavsiya yozildi; tanlovni foydalanuvchi qiladi
+
+**Muhim:** cbu.uz faqat rasmiy kursni beradi, banklarning sotib olish va sotish kurslarini bermaydi.
+Hamma banklar uchun bitta rasmiy API **topilmadi**.
+
+**Topilgan manbalar:**
+
+| # | Manba | Format | Banklar | Kuzatuv |
+|---|---|---|---|---|
+| A | Banklarning "ochiq ma'lumot" JSON'i: `<bank>/uz/services/open_data/rates/json/` | JSON, maydonlar `G1..G5` | Poytaxt, Mikrokreditbank, Turon, Aloqabank (4 ta) | Bankning o'z ma'lumoti; 4 bankda format bir xil, shuning uchun **bitta parser** yetadi |
+| B | Banklarning o'z API'lari (har biri boshqacha) | JSON | SQB, BRB, Agrobank, Xalq banki, Universalbank | Har bir bank uchun alohida parser; ba'zilarida qiymat 100 ga ko'paytirilgan, valyuta raqamli kod bilan |
+| C | Banklarning HTML sahifalari | HTML | Davr, Trastbank, Ipoteka, Ipak Yo'li | Sayt dizayni o'zgarsa, parser buziladi |
+| D | bank.uz (agregator) | HTML | 20–30 bank, USD/EUR/RUB/GBP/KZT | Eng keng qamrov, lekin pastdagi shartlarga qarang |
+| — | Ishlamadi | — | nbu.uz (404), kapitalbank.uz (Cloudflare 403), asakabank (403), hamkorbank (500) | Bular faqat bank.uz orqali olinadi |
+
+**A formati (namuna):**
+`{"G1":"12.12.2026 09:00:00","G2":"BANK","G3":"USD","G4":"12120","G5":"12230"}`
+— `G1` sana, `G2` kanal (`BANK` = kassa, `APP` = ilova, `ATM` = bankomat; ba'zan `IMT`),
+`G3` valyuta, `G4` sotib olish, `G5` sotish (so'mda, matn ko'rinishida). Bo'sh qiymat
+`""` yoki `"-"` bo'lishi mumkin, shuning uchun parser ularni o'tkazib yuborishi kerak.
+
+**bank.uz shartlari** (`/terms/`, rus tilida):
+- `robots.txt`: hamma narsa ruxsat, `Crawl-delay: 3` (so'rovlar orasida kamida 3 soniya);
+- §4.3: faqat shaxsiy, notijorat maqsadda foydalanish mumkin;
+- §7.2: egasining ruxsatisiz nusxa ko'chirish taqiqlangan;
+- §7.4–7.5: qayta e'lon qilinsa, `https://www.bank.uz` ga **to'g'ridan-to'g'ri havola** shart;
+- avtomatik yig'ish (scraping) haqida alohida band yo'q. Bu yuridik xulosa emas.
+
+**Solishtirish:**
+
+| Mezon | A (ochiq JSON) | B (bank API) | C (HTML) | D (bank.uz) |
+|---|---|---|---|---|
+| Ishonchlilik (manba) | bankning o'zi | bankning o'zi | bankning o'zi | uchinchi tomon |
+| Buzilish xavfi | past | o'rta (hujjatsiz API) | yuqori | yuqori (HTML) |
+| Qancha kod | 1 parser | har bankka 1 parser | har bankka 1 parser | 1 parser |
+| Qamrov | 4 bank | 5 bank | 4 bank | 20–30 bank |
+| Huquqiy savol | yo'q | yo'q | yo'q | havola shart, notijorat |
+
+**Tavsiya:** **A** dan boshlash. Bitta parser, rasmiy ma'lumot, oson test qilinadi
+(namunaviy JSON fayllar bilan). Keyin **B** dagi API'larni birma-bir qo'shish: har biri
+alohida kichik "adapter" bo'ladi (masalan, `bot/services/banks/sqb.py`). **D**
+(bank.uz) faqat zaxira manba sifatida va havola bilan ishlatiladi. **C** ishlatilmaydi.
+
+**Foydalanuvchi hal qiladi (11.1 dan oldin):**
+1. Qaysi manbalardan boshlaymiz: faqat A, A+B yoki bank.uz ham?
+2. Qaysi kanal ko'rsatiladi: faqat kassa (`BANK`) yoki ilova (`APP`) kursi ham?
+3. Qaysi valyutalar: USD, EUR, RUB (va GBP, KZT)?
+4. Qanchalik tez-tez yangilanadi: masalan, har 30 daqiqada (kesh), so'ng `bank_rates` ga yoziladi?
+
+Manbalar: [bank.uz/currency](https://bank.uz/currency), [bank.uz/terms](https://bank.uz/terms/),
+[Poytaxt open data](https://poytaxtbank.uz/en/services/open_data/138503/),
+[ish-vaqti-currency-rates (14 bank manzillari)](https://github.com/royaltaxi963-gif/ish-vaqti-currency-rates)
+
+---
+
 ## Keyingi sessiya uchun (2026-12-13 holati)
 
 **Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot),
 10-bosqich (loglar) — hammasi GitHub'da. Testlar: **420 passed**.
+11-bosqich (bank kurslari): 11.0 manbalarni o'rganish tugadi (kod yozilmagan).
 
-**Keyingi qadam:** yangi reja kerak. Bazada kelajak uchun joy tayyor:
-kurs ogohlantirishlari (`alerts`) va bank kurslari (`banks`, `bank_rates`) yangi
-migratsiyalar sifatida qo'shiladi.
+**Keyingi qadam:** foydalanuvchi 11.0 oxiridagi 4 ta savolga javob beradi, so'ng
+11.1 rejasi tuziladi. Bazada joy tayyor: `banks`, `bank_rates` keyingi
+migratsiya bo'ladi (`database.py` izohida ular 3-raqamda, `alerts` hali yo'q, shuning
+uchun raqam 11.1 da aniqlanadi).
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
 - `[format] months` = `январь февраль ... декабрь` (`ь` bilan) — 101-qator;
