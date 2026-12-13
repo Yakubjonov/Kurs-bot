@@ -11,7 +11,8 @@ from aiogram.types import (
 )
 
 from bot.i18n import DEFAULT_LANGUAGE, LANGUAGES, t, translations
-from bot.utils.formatting import currency_sign, format_amount
+from bot.services.cbu_api import CURRENCIES as BANK_CURRENCIES
+from bot.utils.formatting import CURRENCY_FLAGS, currency_sign, format_amount
 
 
 def main_menu(lang: str = DEFAULT_LANGUAGE) -> ReplyKeyboardMarkup:
@@ -25,7 +26,8 @@ def main_menu(lang: str = DEFAULT_LANGUAGE) -> ReplyKeyboardMarkup:
 
     return ReplyKeyboardMarkup(
         keyboard=[
-            [button("rates"), button("convert")],
+            [button("rates"), button("banks")],
+            [button("convert")],                  # yolg'iz tugma: butun qatorni egallaydi
             [button("help"), button("language")],
         ],
         resize_keyboard=True,
@@ -54,6 +56,28 @@ def language_menu() -> InlineKeyboardMarkup:
         for code in LANGUAGES
     ]
     return InlineKeyboardMarkup(inline_keyboard=[buttons[:2], buttons[2:]])
+
+
+class BankCurrency(CallbackData, prefix="bank"):
+    """Bank kurslari xabaridagi valyuta tugmasi: "bank:EUR"."""
+
+    code: str
+
+
+SELECTED_MARK = "✓"   # tanlangan valyuta tugmasida
+
+
+def bank_currency_menu(selected: str) -> InlineKeyboardMarkup:
+    """[ 🇺🇸 USD ✓ ] [ 🇪🇺 EUR ] [ 🇷🇺 RUB ]: tanlangani belgilangan."""
+    buttons = []
+    for code in BANK_CURRENCIES:
+        label = f"{CURRENCY_FLAGS[code]} {code}"
+        if code == selected:
+            label += f" {SELECTED_MARK}"
+        buttons.append(
+            InlineKeyboardButton(text=label, callback_data=BankCurrency(code=code).pack())
+        )
+    return InlineKeyboardMarkup(inline_keyboard=[buttons])
 
 
 class AmountChoice(CallbackData, prefix="amt"):

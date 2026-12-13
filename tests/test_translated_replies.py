@@ -30,7 +30,7 @@ RATES = {
     EUR: Rate(EUR, "EVRO", 1, Decimal("13000"), Decimal("-5"), DAY),
     RUB: Rate(RUB, "Rossiya rubli", 10, Decimal("1500"), Decimal("0"), DAY),
 }
-MENU_KEYS = ("rates", "convert", "help", "language")
+MENU_KEYS = ("rates", "banks", "convert", "help", "language")
 
 
 # --- MenuButton ---------------------------------------------------------------
@@ -66,8 +66,13 @@ def test_menu_button_ignores_plain_text_and_stickers() -> None:
 @pytest.mark.parametrize("lang", LANGUAGES)
 def test_main_menu_in_language(lang: str) -> None:
     menu = main_menu(lang)
-    labels = [button.text for row in menu.keyboard for button in row]
-    assert labels == [t(lang, f"menu.{key}") for key in MENU_KEYS]
+    rows = [[button.text for button in row] for row in menu.keyboard]
+    assert rows == [
+        [t(lang, "menu.rates"), t(lang, "menu.banks")],
+        [t(lang, "menu.convert")],                       # keng tugma
+        [t(lang, "menu.help"), t(lang, "menu.language")],
+    ]
+    assert menu.resize_keyboard is True
     assert menu.input_field_placeholder == t(lang, "menu.placeholder")
 
 
@@ -127,7 +132,7 @@ def test_rates_in_uzbek_cyrillic() -> None:
 @pytest.mark.parametrize("lang", LANGUAGES)
 def test_help_names_buttons_as_in_menu(lang: str) -> None:
     text = help_text(lang)
-    for key in ("rates", "convert", "language"):
+    for key in ("rates", "banks", "convert", "language"):
         assert t(lang, f"menu.{key}") in text
 
 

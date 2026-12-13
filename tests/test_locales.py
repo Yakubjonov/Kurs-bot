@@ -20,7 +20,7 @@ from bot.i18n import (
 
 TEXTS = load_locales()
 BASE_KEYS = set(TEXTS[DEFAULT_LANGUAGE])
-MENU_KEYS = ["menu.rates", "menu.convert", "menu.help", "menu.language"]
+MENU_KEYS = ["menu.rates", "menu.banks", "menu.convert", "menu.help", "menu.language"]
 
 
 # --- Haqiqiy fayllar ---------------------------------------------------------

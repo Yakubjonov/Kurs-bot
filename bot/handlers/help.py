@@ -17,6 +17,7 @@ def help_text(lang: str = DEFAULT_LANGUAGE) -> str:
         lang,
         "help.text",
         rates=t(lang, "menu.rates"),
+        banks=t(lang, "menu.banks"),
         convert=t(lang, "menu.convert"),
         language=t(lang, "menu.language"),
     )

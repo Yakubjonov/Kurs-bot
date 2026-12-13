@@ -23,7 +23,7 @@ from bot.services.banks.base import (
     BankSource,
     Freshness,
 )
-from bot.services.banks.service import BankRatesService
+from bot.services.banks.service import BankRatesService, customer_prices
 from bot.services.cbu_api import CbuApiError
 
 NBU = BankSource("nbu", "NBU", BANKUZ, "https://bank.uz/currency/bank/nbu")
@@ -130,7 +130,8 @@ def test_first_refresh_updates_all_banks(tmp_path: Path, caplog) -> None:
         assert env.bankuz.calls == [["nbu", "hamkorbank"]]     # har provayder o'z banklarini oladi
         assert env.open_data.calls == [["poytaxt"]]
         board = await env.service.get("USD")
-        assert [q.bank_code for q in board.quotes] == ["nbu", "hamkorbank", "poytaxt"]
+        # "Olish" narxi bo'yicha: Poytaxt 12 230, NBU va Hamkorbank 12 240 (teng: sources.py tartibi)
+        assert [q.bank_code for q in board.quotes] == ["poytaxt", "nbu", "hamkorbank"]
 
     run(tmp_path, ALL_OK, scenario)
     assert "Bank kurslari yangilandi: 3/3" in caplog.text
@@ -173,7 +174,7 @@ def test_one_failing_bank_does_not_stop_others(tmp_path: Path, caplog) -> None:
         report = await env.service.refresh_due()
         assert report.updated == ("hamkorbank", "poytaxt") and report.failed == ("nbu",)
         board = await env.service.get("USD")
-        assert [q.bank_code for q in board.quotes] == ["hamkorbank", "poytaxt"]
+        assert [q.bank_code for q in board.quotes] == ["poytaxt", "hamkorbank"]
 
     run(tmp_path, answers, scenario)
     assert "Bank kurslari yangilandi: 2/3 (xato: NBU)" in caplog.text
@@ -217,7 +218,7 @@ def test_site_down_keeps_last_saved_rates(tmp_path: Path) -> None:
 
         board = await env.service.get("USD")
         assert [(q.bank_code, q.rate.buy) for q in board.quotes] == [
-            ("nbu", Decimal("12150")), ("hamkorbank", Decimal("12130")), ("poytaxt", Decimal("12120"))]
+            ("poytaxt", Decimal("12120")), ("nbu", Decimal("12150")), ("hamkorbank", Decimal("12130"))]
 
     run(tmp_path, ALL_OK, scenario)
 
@@ -230,7 +231,7 @@ def test_insane_rate_is_not_saved_but_others_are(tmp_path: Path, caplog) -> None
     async def scenario(env: Env) -> None:
         report = await env.service.refresh_due()
         assert "nbu" in report.updated                              # EUR saqlandi
-        assert [q.bank_code for q in (await env.service.get("USD")).quotes] == ["hamkorbank", "poytaxt"]
+        assert [q.bank_code for q in (await env.service.get("USD")).quotes] == ["poytaxt", "hamkorbank"]
         assert [q.bank_code for q in (await env.service.get("EUR")).quotes] == ["nbu"]
 
     run(tmp_path, answers, scenario)
@@ -274,8 +275,9 @@ def test_with_cbu_far_rate_is_rejected(tmp_path: Path) -> None:
 def test_get_does_not_touch_providers(tmp_path: Path) -> None:
     async def scenario(env: Env) -> None:
         board = await env.service.get("USD")
-        assert board.quotes == () and board.best_buy == () and board.best_sell == ()
+        assert board.quotes == () and board.cheapest_to_buy == () and board.best_to_sell == ()
         assert env.calls == [] and env.cbu_calls == 0
+        assert board.checked_at == START
 
     run(tmp_path, ALL_OK, scenario)
 
@@ -320,8 +322,10 @@ def test_best_rates_with_tie_and_stale_excluded(tmp_path: Path) -> None:
     async def scenario(env: Env) -> None:
         await env.service.refresh_due()
         board = await env.service.get("USD")
-        assert [q.bank_code for q in board.best_buy] == ["nbu"]
-        assert [q.bank_code for q in board.best_sell] == ["nbu", "hamkorbank"]   # teng
+        # olish uchun eng arzon (bank sotish kursi eng kichik): NBU va Hamkorbank teng
+        assert [q.bank_code for q in board.cheapest_to_buy] == ["nbu", "hamkorbank"]
+        # sotish uchun eng qimmat (bank sotib olish kursi eng katta): NBU
+        assert [q.bank_code for q in board.best_to_sell] == ["nbu"]
 
     run(tmp_path, answers, scenario)
 
@@ -332,9 +336,73 @@ def test_no_best_rates_when_all_are_stale(tmp_path: Path) -> None:
         env.clock.advance(hours=30)
         board = await env.service.get("USD")
         assert len(board.quotes) == 3
-        assert board.best_buy == () and board.best_sell == ()
+        assert board.cheapest_to_buy == () and board.best_to_sell == ()
 
     run(tmp_path, ALL_OK, scenario)
+
+
+# ---------- 11.7: foydalanuvchi nuqtai nazari, tartib, "tayyor" belgisi ----------
+
+def test_customer_prices_swap_bank_buy_and_sell() -> None:
+    """Olish = bankning SOTISH kursi, Sotish = bankning SOTIB OLISH kursi."""
+    prices = customer_prices(rate("USD", buy="12150", sell="12240"))
+    assert prices.to_buy == Decimal("12240")
+    assert prices.to_sell == Decimal("12150")
+
+
+def test_order_fresh_by_buy_price_then_stale_at_bottom(tmp_path: Path) -> None:
+    now = START.astimezone(TASHKENT)
+    stale = now - timedelta(hours=30)
+    banks = [
+        BankSource("a", "A", BANKUZ, "u"),
+        BankSource("b", "B", BANKUZ, "u"),
+        BankSource("c", "C", BANKUZ, "u"),
+        BankSource("d", "D", BANKUZ, "u"),
+        BankSource("e", "E", BANKUZ, "u"),
+    ]
+    answers = {
+        "a": usd("12100", "12200", updated_at=stale),   # eng arzon, lekin eskirgan
+        "b": usd("12150", "12260"),
+        "c": usd("12160", "12240"),
+        "d": usd("12130", "12240"),                     # c bilan teng: sources.py tartibi
+        "e": usd("12000", "12300", updated_at=stale),
+    }
+
+    async def scenario(env: Env) -> None:
+        env.service._banks = banks
+        await env.service.prepare()
+        await env.service.refresh_due()
+        board = await env.service.get("USD")
+        assert [q.bank_code for q in board.quotes] == ["c", "d", "b", "a", "e"]
+        assert [q.bank_code for q in board.cheapest_to_buy] == ["c", "d"]   # eskirgan "a" emas
+        assert [q.bank_code for q in board.best_to_sell] == ["c"]           # eskirgan emas
+
+    run(tmp_path, answers, scenario)
+
+
+def test_ready_only_after_first_refresh_finishes(tmp_path: Path) -> None:
+    async def scenario(env: Env) -> None:
+        assert not (await env.service.get("USD")).ready
+        await env.service.refresh_due()
+        assert (await env.service.get("USD")).ready
+
+    run(tmp_path, ALL_OK, scenario)
+
+
+def test_ready_even_if_first_refresh_fails(tmp_path: Path) -> None:
+    """Saytlar ishlamasa ham "yuklanmoqda" abadiy qolmaydi: "olib bo'lmadi" chiqadi."""
+    async def scenario(env: Env) -> None:
+        env.service._cbu_rates = _broken_cbu
+        with pytest.raises(RuntimeError):
+            await env.service.refresh_due()
+        board = await env.service.get("USD")
+        assert board.ready and board.quotes == ()
+
+    run(tmp_path, ALL_OK, scenario)
+
+
+async def _broken_cbu() -> dict[str, Decimal]:
+    raise RuntimeError("kutilmagan xato")
 
 
 # ---------- fon vazifasi bilan birga ----------

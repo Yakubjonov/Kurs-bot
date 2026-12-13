@@ -9,7 +9,9 @@ Qoidalar (11.1 rejasi):
 - kurs mantiqiy tekshiruvdan (is_sane, CBU bilan) o'tmasa, saqlanmaydi;
 - bitta bankdagi xato boshqalariga ta'sir qilmaydi;
 - ko'rsatishda: 24 soatgacha oddiy, 3 kungacha ⚠️ bilan, undan eskisi yashiriladi;
-  eng yaxshi kurs faqat 24 soatgacha bo'lganlar orasidan.
+  eng yaxshi kurs faqat 24 soatgacha bo'lganlar orasidan;
+- ko'rsatish foydalanuvchi nuqtai nazaridan (11.7): "Olish" = bankning sotish kursi,
+  "Sotish" = bankning sotib olish kursi (customer_prices).
 """
 
 import logging
@@ -54,6 +56,26 @@ def utc_now() -> datetime:
 
 
 @dataclass(frozen=True)
+class CustomerPrices:
+    """Foydalanuvchi nuqtai nazaridan narxlar (1 birlik uchun, so'mda)."""
+
+    to_buy: Decimal    # "Olish": foydalanuvchi valyuta sotib oladi = bankning SOTISH kursi
+    to_sell: Decimal   # "Sotish": foydalanuvchi valyutani sotadi = bankning SOTIB OLISH kursi
+
+
+def customer_prices(rate: BankRate) -> CustomerPrices:
+    """Bank kursini foydalanuvchi nuqtai nazariga o'giradi.
+
+    Bank tilida: buy = bank sotib oladi, sell = bank sotadi. Foydalanuvchi uchun aksincha.
+    Almashtirish faqat SHU YERDA: tartib, eng yaxshi kurs va matn shu natijani ishlatadi.
+
+        customer_prices(BankRate("USD", buy=12150, sell=12240, ...))
+        -> CustomerPrices(to_buy=12240, to_sell=12150)
+    """
+    return CustomerPrices(to_buy=rate.sell, to_sell=rate.buy)
+
+
+@dataclass(frozen=True)
 class BankQuote:
     """Ekranda ko'rsatiladigan bitta bank kursi."""
 
@@ -62,15 +84,23 @@ class BankQuote:
     rate: BankRate
     freshness: Freshness      # FRESH yoki STALE (EXPIRED ko'rsatilmaydi)
 
+    @property
+    def prices(self) -> CustomerPrices:
+        return customer_prices(self.rate)
+
 
 @dataclass(frozen=True)
 class BankBoard:
-    """Bitta valyuta bo'yicha banklar ro'yxati."""
+    """Bitta valyuta bo'yicha banklar ro'yxati (foydalanuvchi nuqtai nazaridan)."""
 
     currency: str
-    quotes: tuple[BankQuote, ...]       # sources.py tartibida
-    best_buy: tuple[BankQuote, ...]     # eng qimmat sotib oluvchi(lar), faqat FRESH
-    best_sell: tuple[BankQuote, ...]    # eng arzon sotuvchi(lar), faqat FRESH
+    # Tartib: avval FRESH, keyin STALE; har biri ichida "Olish" narxi arzonidan
+    # qimmatiga; narx teng bo'lsa, sources.py tartibida
+    quotes: tuple[BankQuote, ...]
+    cheapest_to_buy: tuple[BankQuote, ...]   # valyutani eng arzon olish mumkin bo'lganlar, faqat FRESH
+    best_to_sell: tuple[BankQuote, ...]      # valyutani eng qimmat sotish mumkin bo'lganlar, faqat FRESH
+    ready: bool                              # birinchi yangilash tugaganmi
+    checked_at: datetime                     # qachon o'qildi (vaqtni "bugun"/"kecha" deb ko'rsatish uchun)
 
 
 @dataclass(frozen=True)
@@ -104,7 +134,8 @@ class BankRatesService:
         self._cbu_rates = cbu_rates
         self._now = now
         self._failed_at: dict[str, datetime] = {}   # bank kodi -> oxirgi xato vaqti
-        self._first_refresh_done = False
+        self._first_refresh_done = False       # birinchi yangilash boshlandimi
+        self._first_refresh_finished = False   # ... va tugadimi (xato bilan bo'lsa ham)
 
     async def prepare(self) -> None:
         """Bot ishga tushganda: `banks` jadvalini sources.py ga moslaydi."""
@@ -178,8 +209,19 @@ class BankRatesService:
             return False
         return True
 
+    @property
+    def ready(self) -> bool:
+        """Birinchi yangilash tugaganmi. Tugamagan bo'lsa, bot "yuklanmoqda" deydi."""
+        return self._first_refresh_finished
+
     async def refresh_due(self) -> RefreshReport:
         """Vaqti kelgan banklarni yangilaydi. Fon vazifasi har CHECK_EVERY_SECONDS da chaqiradi."""
+        try:
+            return await self._refresh_due()
+        finally:
+            self._first_refresh_finished = True
+
+    async def _refresh_due(self) -> RefreshReport:
         due = await self._due_banks()
         self._first_refresh_done = True
         if not due:
@@ -207,22 +249,32 @@ class BankRatesService:
     # ---------- o'qish (bot) ----------
 
     async def get(self, currency: str) -> BankBoard:
-        """Bazadagi kurslar: eskirganlari yashirilgan, eng yaxshilari ajratilgan."""
+        """Bazadagi kurslar: eskirganlari yashirilgan, tartiblangan, eng yaxshilari ajratilgan."""
         now = self._now()
         quotes = []
-        for stored in await self._repo.latest(currency):
+        for stored in await self._repo.latest(currency):   # sources.py tartibida
             state = freshness(stored.rate.updated_at, now)
             if state is Freshness.EXPIRED:
                 continue
             quotes.append(BankQuote(stored.bank_code, stored.bank_name, stored.rate, state))
 
-        fresh = [quote for quote in quotes if quote.freshness is Freshness.FRESH]
-        best_buy: tuple[BankQuote, ...] = ()
-        best_sell: tuple[BankQuote, ...] = ()
-        if fresh:
-            top = max(quote.rate.buy for quote in fresh)
-            low = min(quote.rate.sell for quote in fresh)
-            best_buy = tuple(quote for quote in fresh if quote.rate.buy == top)
-            best_sell = tuple(quote for quote in fresh if quote.rate.sell == low)
+        # sorted() "barqaror": kalit teng bo'lsa, oldingi (sources.py) tartib saqlanadi
+        quotes.sort(key=lambda q: (q.freshness is not Freshness.FRESH, q.prices.to_buy))
 
-        return BankBoard(currency=currency, quotes=tuple(quotes), best_buy=best_buy, best_sell=best_sell)
+        fresh = [quote for quote in quotes if quote.freshness is Freshness.FRESH]
+        cheapest: tuple[BankQuote, ...] = ()
+        best: tuple[BankQuote, ...] = ()
+        if fresh:
+            low = min(quote.prices.to_buy for quote in fresh)
+            top = max(quote.prices.to_sell for quote in fresh)
+            cheapest = tuple(quote for quote in fresh if quote.prices.to_buy == low)
+            best = tuple(quote for quote in fresh if quote.prices.to_sell == top)
+
+        return BankBoard(
+            currency=currency,
+            quotes=tuple(quotes),
+            cheapest_to_buy=cheapest,
+            best_to_sell=best,
+            ready=self.ready,
+            checked_at=now,
+        )

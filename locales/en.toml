@@ -12,6 +12,7 @@ language = "Change language"
 
 [menu]
 rates = "💵 Rates"
+banks = "🏦 Banks"
 convert = "🔄 Convert"
 help = "ℹ️ Help"
 language = "🌐 Language"
@@ -24,6 +25,7 @@ I show the official exchange rates of the Central Bank of Uzbekistan.
 
 What I can do:
 💵 Show USD, EUR and RUB rates
+🏦 Compare bank exchange rates
 🔄 Convert UZS to other currencies and back
 
 Choose a button below 👇"""
@@ -32,6 +34,8 @@ Choose a button below 👇"""
 text = """<b>ℹ️ Help</b>
 
 <b>{rates}</b> — today's Central Bank rates for USD, EUR and RUB.
+
+<b>{banks}</b> — bank rates for dollars, euros and roubles: where to buy cheaper and sell for more.
 
 <b>{convert}</b> — convert an amount. Just type it:
 • <code>100 000</code> — UZS to dollars, euros and roubles
@@ -48,6 +52,37 @@ date = "📅 {date}"
 line = "{flag} 1 {code} = <b>{rate}</b> {uzs}  <i>({diff})</i>"
 unchanged = "unchanged"
 source = "<i>Source: cbu.uz</i>"
+
+[banks]
+best_line = "     <b>{banks} — {price} {uzs}</b>"
+no_fresh = "⚠️ No rates updated in the last 24 hours"
+bank_header = "{bank} · {updated}"
+prices = "   Buy {to_buy} · Sell {to_sell}"
+updated = "🕒 {time}"
+updated_stale = "⚠️ {time}"
+stale_note = "⚠️ — updated more than 24 hours ago"
+cbu = "🏛 Central Bank: {rate} {uzs}"
+cash_only = "<i>Cash exchange rates at bank branches.</i>"
+source = "<i>Source: {bankuz}, bank websites</i>"
+loading = """⏳ Bank rates are loading.
+Please try again in a minute."""
+unavailable = """😔 Could not get bank rates right now.
+Please try again later."""
+
+[banks.USD]
+title = "<b>🏦 Dollar rates at banks</b>"
+best_buy = "🛒 Cheapest to buy dollars:"
+best_sell = "💰 Best price to sell dollars:"
+
+[banks.EUR]
+title = "<b>🏦 Euro rates at banks</b>"
+best_buy = "🛒 Cheapest to buy euros:"
+best_sell = "💰 Best price to sell euros:"
+
+[banks.RUB]
+title = "<b>🏦 Rouble rates at banks</b>"
+best_buy = "🛒 Cheapest to buy roubles:"
+best_sell = "💰 Best price to sell roubles:"
 
 [convert]
 intro = """🔄 <b>Convert</b>
@@ -99,3 +134,6 @@ thousands = ","
 decimal = "."
 date = "{month_name} {day}, {year}"
 months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+months_long = "January February March April May June July August September October November December"
+time = "{hour:02}:{minute:02}"
+datetime = "{month_name} {day}, {hour:02}:{minute:02}"

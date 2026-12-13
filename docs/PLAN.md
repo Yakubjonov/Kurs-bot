@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.6 (xizmat va fon vazifasi) tugadi, keyingisi 11.7 (bot ko'rinishi)
+> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.7 (bot ko'rinishi) tugadi, keyingisi 11.8 (foydalanuvchi tekshiruvi, README)
 
 ---
 
@@ -1004,12 +1004,36 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
     `Bank kurslari yangilandi: 3/3`; SIGINT (Ctrl+C) → `fon vazifasi to'xtadi` →
     `Bot to'xtatildi.`, chiqish kodi 0. To'xtashda aiogram'ning
     `Failed to fetch updates - ServerDisconnectedError` qatori chiqdi (polling uzilishi;
-    to'xtashga ta'sir qilmadi; 11.6 dan oldin ham bormi — tekshirilmagan);
+    to'xtashga ta'sir qilmadi; 11.6 dan oldin ham bor edi — 11.7 da tekshirildi, pastga qarang);
   - 25 ta yangi test (`test_scheduler.py` 5, `test_bank_service.py` 20); **564 passed**
-- [ ] **11.7 Bot:** 4 tildagi matnlar, menyu tugmasi, inline valyuta tugmalari,
+- [x] **11.7 Bot:** 4 tildagi matnlar, menyu tugmasi, inline valyuta tugmalari,
       `handlers/banks.py`, `main.py` ga ulash, `help` va `start` matnlari; handler testlari.
       Dizayn: pastdagi "11.7 Bot ko'rinishi: tasdiqlangan dizayn". Commit: `Add banks menu`
   - [x] dizayn yozildi (commit: `Document banks menu design`)
+  - `service.py`: `customer_prices` / `CustomerPrices(to_buy, to_sell)` — olish/sotish
+    almashtirish faqat shu yerda; `BankBoard` yangi tartibda (`quotes`), `cheapest_to_buy`,
+    `best_to_sell`, `ready`, `checked_at`; `refresh_due` birinchi marta tugaganda
+    (`try/finally`, xato bilan bo'lsa ham) `ready` bo'ladi;
+  - `cbu_api.cached_rates()`: keshdagi kurs (internetsiz), 24 soatdan eskisi — `None`;
+  - `handlers/banks.py`: `format_board` (toza funksiya), `show_banks`, `on_bank_currency`;
+    router `converter` va `fallback` dan oldin; `main.py` o'zgarmadi (`dp["bank_rates"]`
+    11.6 da qo'shilgan);
+  - `keyboards.py`: menyu 3 qator, `BankCurrency` (`bank:USD`), `bank_currency_menu`;
+  - `formatting.py`: `format_time`, `format_day_time`; tillarda `format.time`,
+    `format.datetime`, `format.months_long`;
+  - `python -m bot.services.banks` ham "olish / sotish" ko'rinishiga o'tdi;
+  - qator uzunligi: uz/ru ≤ 33 belgi; inglizchada eng uzuni 35 ta
+    (`Poytaxt bank · ⚠️ December 12, 09:00`, oyning to'liq nomi tufayli) — test bilan;
+  - haqiqiy bazadagi kurslar bilan ko'rinish tekshirildi (13.12 15:17): namuna bilan bir xil;
+  - **`ServerDisconnectedError` tekshiruvi:** bot SIGINT (Ctrl+C bilan bir xil,
+    `_thread.interrupt_main`) bilan to'xtatildi. Hozirgi kodda va 11.6 dan oldingi
+    `37a271f` da (fon vazifasi yo'q, 2 marta) natija bir xil: `Polling stopped` →
+    `Failed to fetch updates - TelegramNetworkError: ... ServerDisconnectedError` →
+    `Sleep for 1 seconds` → `Bot to'xtatildi.`, chiqish kodi 0. **Xulosa:** 11.6 dan oldin
+    ham bor edi. Fon vazifasi sabab emas: bu aiogram polling'ining to'xtashdagi
+    xatti-harakati (ochiq uzun so'rov uziladi). Zarari yo'q, tuzatish shart emas;
+  - 58 ta yangi test (`test_banks_handler.py` 48, `test_bank_service.py` 4, menyu
+    tugmasi testlari 5, `test_cbu_api.py` 1); **622 passed**
 - [ ] **11.8 Yakun:** foydalanuvchi botni ishga tushirib tekshiradi; README (3 tilda):
       yangi imkoniyat va manbalar (bank.uz havolasi bilan); badge'dagi test soni;
       GitHub'ga yuklash (foydalanuvchi bilan). Commit: `Document bank rates`
@@ -1178,12 +1202,14 @@ Kirill matnlar qo'lda yoziladi (ў, қ, ғ, ҳ; `рубль`, qo'shimcha bilan `
 10-bosqich (loglar) — hammasi GitHub'da. Testlar: **420 passed**.
 11-bosqich (bank kurslari): 11.0 tadqiqot, 11.1 reja, 11.2 asos (`base.py`, `sources.py`),
 11.3 `open_data.py`, 11.4 `bankuz.py`, 11.5 baza (2-migratsiya, `bot/db/banks.py`),
-11.6 xizmat va fon vazifasi (`service.py`, `scheduler.py`, `main.py`) tugadi; mantiqiy
-tekshiruv yumshatildi (2 baravar, ±35%). Testlar: **564 passed**. Bot ishga tushganda kurslar
-bazaga yoziladi, lekin hali ko'rsatilmaydi (menyu tugmasi yo'q).
+11.6 xizmat va fon vazifasi (`service.py`, `scheduler.py`, `main.py`), 11.7 bot ko'rinishi
+("🏦 Banklar" tugmasi, `handlers/banks.py`, 4 tildagi matnlar) tugadi; mantiqiy tekshiruv
+yumshatildi (2 baravar, ±35%). Testlar: **622 passed**. 11-bosqich commit'lari hali GitHub'ga
+yuklanmagan (push 11.8 da, foydalanuvchi bilan).
 
-**Keyingi qadam:** 11.7 — bot ko'rinishi: 4 tildagi matnlar, "🏦 Banklar" tugmasi, inline
-valyuta tugmalari, `handlers/banks.py` (xizmat `bank_rates` nomi bilan handler'ga keladi). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
+**Keyingi qadam:** 11.8 — foydalanuvchi botni Telegram'da tekshiradi; README (3 tilda):
+yangi imkoniyat va manbalar (bank.uz havolasi bilan), badge'dagi test soni; GitHub'ga
+yuklash. Bank jadvallari 2-migratsiya, `alerts` 3-migratsiyaga o'tadi (12-bosqich).
 AllRatesToday'dan voz kechilgan, `.env` da uning kaliti yo'q.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:

@@ -140,6 +140,17 @@ async def fetch_rates() -> dict[str, Rate]:
     return rates
 
 
+def cached_rates() -> dict[str, Rate] | None:
+    """Xotiradagi oxirgi kurslar (internetga murojaat qilmaydi) yoki None.
+
+    24 soatdan eski kesh hisobga olinmaydi. Keshni fetch_rates() to'ldiradi: "Kurslar"
+    tugmasi va bank kurslari fon vazifasi (har 30 daqiqada, is_sane uchun).
+    """
+    if _cache is None or time.monotonic() - _cache[0] >= STALE_LIMIT_SECONDS:
+        return None
+    return _cache[1]
+
+
 if __name__ == "__main__":
     async def _demo() -> None:
         rates = await fetch_rates()

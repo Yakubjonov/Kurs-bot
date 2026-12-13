@@ -14,6 +14,7 @@ language = "Tilni o'zgartirish"
 
 [menu]
 rates = "💵 Kurslar"
+banks = "🏦 Banklar"
 convert = "🔄 Hisoblash"
 help = "ℹ️ Yordam"
 language = "🌐 Til"
@@ -26,6 +27,7 @@ Men O'zbekiston Markaziy banki kurslarini ko'rsatuvchi botman.
 
 Men nimalar qila olaman:
 💵 USD, EUR va RUB kurslarini ko'rsataman
+🏦 Banklar kurslarini solishtiraman
 🔄 So'mni valyutaga va valyutani so'mga hisoblayman
 
 Quyidagi tugmalardan birini tanlang 👇"""
@@ -34,6 +36,8 @@ Quyidagi tugmalardan birini tanlang 👇"""
 text = """<b>ℹ️ Yordam</b>
 
 <b>{rates}</b> — Markaziy bankning bugungi USD, EUR va RUB kurslari.
+
+<b>{banks}</b> — banklarning dollar, yevro va rubl kurslari: qayerda arzon olish va qimmat sotish mumkinligi.
 
 <b>{convert}</b> — summani hisoblash. Shunchaki summani yozing:
 • <code>100 000</code> — so'mni dollar, yevro va rublga
@@ -50,6 +54,38 @@ date = "📅 {date}"
 line = "{flag} 1 {code} = <b>{rate}</b> {uzs}  <i>({diff})</i>"
 unchanged = "o'zgarishsiz"
 source = "<i>Manba: cbu.uz</i>"
+
+[banks]
+# "Olish" — foydalanuvchi valyuta sotib oladi, "Sotish" — foydalanuvchi valyutani sotadi
+best_line = "     <b>{banks} — {price} {uzs}</b>"
+no_fresh = "⚠️ So'nggi 24 soatda yangilangan kurs yo'q"
+bank_header = "{bank} · {updated}"
+prices = "   Olish {to_buy} · Sotish {to_sell}"
+updated = "🕒 {time}"
+updated_stale = "⚠️ {time}"
+stale_note = "⚠️ — 24 soatdan oldin yangilangan"
+cbu = "🏛 Markaziy bank: {rate} {uzs}"
+cash_only = "<i>Kassadagi naqd pul kurslari.</i>"
+source = "<i>Manba: {bankuz}, banklar saytlari</i>"
+loading = """⏳ Bank kurslari yuklanmoqda.
+Bir daqiqadan keyin qayta urinib ko'ring."""
+unavailable = """😔 Hozir bank kurslarini olib bo'lmadi.
+Keyinroq urinib ko'ring."""
+
+[banks.USD]
+title = "<b>🏦 Banklarda dollar kursi</b>"
+best_buy = "🛒 Dollar olish uchun eng arzon:"
+best_sell = "💰 Dollar sotish uchun eng qimmat:"
+
+[banks.EUR]
+title = "<b>🏦 Banklarda yevro kursi</b>"
+best_buy = "🛒 Yevro olish uchun eng arzon:"
+best_sell = "💰 Yevro sotish uchun eng qimmat:"
+
+[banks.RUB]
+title = "<b>🏦 Banklarda rubl kursi</b>"
+best_buy = "🛒 Rubl olish uchun eng arzon:"
+best_sell = "💰 Rubl sotish uchun eng qimmat:"
 
 [convert]
 intro = """🔄 <b>Hisoblash</b>
@@ -102,3 +138,8 @@ decimal = ","
 # Sana: {day}, {month}, {year}, {month_name} (pastdagi ro'yxatdan)
 date = "{day:02}.{month:02}.{year}"
 months = "yanvar fevral mart aprel may iyun iyul avgust sentabr oktabr noyabr dekabr"
+# Oyning to'liq nomi (inglizchada "December", qisqasi "Dec")
+months_long = "yanvar fevral mart aprel may iyun iyul avgust sentabr oktabr noyabr dekabr"
+# Vaqt: bugungi — faqat soat; boshqa kun — sana bilan. {month_name}: months_long dan
+time = "{hour:02}:{minute:02}"
+datetime = "{day:02}.{month:02} {hour:02}:{minute:02}"

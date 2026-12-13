@@ -95,6 +95,20 @@ def test_uses_last_known_rates_when_down(monkeypatch: pytest.MonkeyPatch) -> Non
     assert asyncio.run(fetch_rates()) == first
 
 
+def test_cached_rates_never_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _use(monkeypatch, FakeDownload(SAMPLE))
+    assert cbu_api.cached_rates() is None          # kesh bo'sh: internetga chiqmaydi
+    assert fake.calls == 0
+
+    rates = asyncio.run(fetch_rates())
+    assert cbu_api.cached_rates() == rates
+    _age_cache(2 * 60 * 60)                         # 2 soat: hali yaroqli
+    assert cbu_api.cached_rates() == rates
+    _age_cache(25 * 60 * 60)                        # 25 soat: eskirgan
+    assert cbu_api.cached_rates() is None
+    assert fake.calls == 1
+
+
 def test_too_old_rates_are_not_used(monkeypatch: pytest.MonkeyPatch) -> None:
     _use(monkeypatch, FakeDownload(SAMPLE, CbuApiError("1"), CbuApiError("2")))
     asyncio.run(fetch_rates())

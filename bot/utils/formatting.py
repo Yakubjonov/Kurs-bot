@@ -1,6 +1,6 @@
 """Sonlar, sanalar va valyutalarni foydalanuvchi tilida ko'rsatish."""
 
-from datetime import date
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from bot.i18n import DEFAULT_LANGUAGE, t
@@ -48,6 +48,25 @@ def format_date(day: date, lang: str = DEFAULT_LANGUAGE) -> str:
         month=day.month,
         year=day.year,
         month_name=month_names[day.month - 1],
+    )
+
+
+def format_time(moment: datetime, lang: str = DEFAULT_LANGUAGE) -> str:
+    """Faqat soat: "14:31"."""
+    return t(lang, "format.time", hour=moment.hour, minute=moment.minute)
+
+
+def format_day_time(moment: datetime, lang: str = DEFAULT_LANGUAGE) -> str:
+    """Sana va soat (yilsiz): "12.12 20:15" yoki "December 12, 20:15"."""
+    month_names = t(lang, "format.months_long").split()
+    return t(
+        lang,
+        "format.datetime",
+        day=moment.day,
+        month=moment.month,
+        hour=moment.hour,
+        minute=moment.minute,
+        month_name=month_names[moment.month - 1],
     )
 
 
