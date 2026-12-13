@@ -132,7 +132,7 @@ if __name__ == "__main__":
         try:
             cbu = {code: rate.per_unit for code, rate in (await fetch_rates()).items()}
         except CbuApiError as error:
-            print(f"CBU kursi olinmadi ({error}); ±20% tekshiruvi o'tkazib yuboriladi\n")
+            print(f"CBU kursi olinmadi ({error}); CBU bilan solishtirish o'tkazib yuboriladi\n")
             cbu = {}
 
         banks = [bank for bank in BANKS if bank.provider == OPEN_DATA]

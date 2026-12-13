@@ -21,9 +21,11 @@ BANKUZ = "bankuz"
 OPEN_DATA = "open_data"
 PROVIDERS = (BANKUZ, OPEN_DATA)
 
-# Mantiqiy tekshiruv chegaralari
-MAX_SELL_TO_BUY = Decimal("1.5")      # sotish kursi sotib olish kursidan ko'pi bilan 1,5 baravar
-MAX_CBU_DEVIATION = Decimal("0.20")   # Markaziy bank kursidan ko'pi bilan ±20%
+# Mantiqiy tekshiruv chegaralari. Maqsad: faqat ANIQ xatolarni ushlash (yo'qolgan nol,
+# almashgan ustunlar, absurd raqam), bank kursi foydali yoki yo'qligini baholash emas.
+# Shuning uchun chegaralar keng: masalan, Poytaxt RUB 110 / 170 (11.3) to'g'ri kurs.
+MAX_SELL_TO_BUY = Decimal("2")        # sotish kursi sotib olish kursidan ko'pi bilan 2 baravar
+MAX_CBU_DEVIATION = Decimal("0.35")   # Markaziy bank kursidan ko'pi bilan ±35%
 
 # Eskirganlik chegaralari (bankning o'z yangilangan vaqtidan hisoblanadi)
 STALE_AFTER = timedelta(hours=24)     # undan eski: ⚠️ va sana bilan
@@ -77,8 +79,8 @@ def sanity_problem(rate: BankRate, cbu_rate: Decimal | None) -> str | None:
     Shartlar:
     1. buy > 0 va sell > 0;
     2. sell >= buy (bank arzonroq sotib, qimmatroq sotib olmaydi);
-    3. sell <= buy * 1,5;
-    4. buy ham, sell ham Markaziy bank kursidan ±20% ichida.
+    3. sell <= buy * MAX_SELL_TO_BUY (2);
+    4. buy ham, sell ham Markaziy bank kursidan ±MAX_CBU_DEVIATION (±35%) ichida.
        `cbu_rate` None bo'lsa (CBU kursi olinmagan), bu shart tekshirilmaydi.
     """
     buy, sell = rate.buy, rate.sell
@@ -91,9 +93,10 @@ def sanity_problem(rate: BankRate, cbu_rate: Decimal | None) -> str | None:
     if cbu_rate is not None:
         low = cbu_rate * (1 - MAX_CBU_DEVIATION)
         high = cbu_rate * (1 + MAX_CBU_DEVIATION)
+        percent = f"{(MAX_CBU_DEVIATION * 100).normalize():f}"   # "35", "35.00" emas
         for label, value in (("sotib olish", buy), ("sotish", sell)):
             if not low <= value <= high:
-                return f"{rate.currency}: {label} ({value}) CBU kursidan ({cbu_rate}) ±20% dan ko'p farq qiladi"
+                return f"{rate.currency}: {label} ({value}) CBU kursidan ({cbu_rate}) ±{percent}% dan ko'p farq qiladi"
     return None
 
 

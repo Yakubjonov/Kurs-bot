@@ -43,11 +43,13 @@ def rate(buy: str, sell: str, currency: str = "USD", updated_at: datetime = NOW)
     [
         ("12150", "12240", "USD", CBU_USD),   # NBU
         ("13040", "13250", "EUR", CBU_EUR),   # NBU
-        ("120", "155", "RUB", CBU_RUB),       # NBU: buy CBU'dan -18,5%, lekin chegarada
+        ("120", "155", "RUB", CBU_RUB),       # NBU: buy CBU'dan -18,5%
         ("12130", "12240", "USD", CBU_USD),   # Hamkorbank
         ("12500", "13260", "EUR", CBU_EUR),   # Hamkorbank: oralig'i keng, lekin to'g'ri
         ("122", "148", "RUB", CBU_RUB),       # Hamkorbank
         ("12120", "12230", "USD", CBU_USD),   # Poytaxt
+        ("12800", "13250", "EUR", CBU_EUR),   # Poytaxt
+        ("110", "170", "RUB", CBU_RUB),       # Poytaxt (11.3): 1,55 baravar, buy CBU'dan -25%
     ],
 )
 def test_real_rates_are_accepted(buy: str, sell: str, currency: str, cbu: Decimal) -> None:
@@ -57,8 +59,34 @@ def test_real_rates_are_accepted(buy: str, sell: str, currency: str, cbu: Decima
 def test_ipoteka_rub_is_rejected() -> None:
     """bank.uz'dagi Ipoteka RUB 50 / 150: xato kurs."""
     assert not is_sane(rate("50", "150", "RUB"), CBU_RUB)
-    # CBU kursi bo'lmasa ham rad etiladi (sotish 1,5 baravardan ko'p)
+    # CBU kursi bo'lmasa ham rad etiladi (sotish 3 baravar, chegara 2)
     assert not is_sane(rate("50", "150", "RUB"), None)
+
+
+# ---------- aniq xatolar: tekshiruvning asosiy maqsadi ----------
+
+def test_missing_zero_is_rejected() -> None:
+    """USD sotib olish 12 130 o'rniga 1 213: nol yo'qolgan."""
+    assert not is_sane(rate("1213", "12240"), CBU_USD)
+    assert not is_sane(rate("1213", "12240"), None)   # CBU'siz ham: 10 baravar farq
+
+
+def test_missing_zero_in_both_is_caught_by_cbu_check() -> None:
+    """Ikkala kursda ham nol yo'qolsa, faqat CBU bilan solishtirish ushlaydi."""
+    missing_zeros = rate("1213", "1224")
+    assert not is_sane(missing_zeros, CBU_USD)
+    assert is_sane(missing_zeros, None)               # cheklov: CBU kursi yo'q bo'lsa, o'tadi
+
+
+def test_extra_zero_is_rejected() -> None:
+    assert not is_sane(rate("121300", "122400"), CBU_USD)
+    assert not is_sane(rate("12130", "122400"), None)
+
+
+def test_swapped_columns_are_rejected() -> None:
+    """Sotib olish va sotish joyi almashgan: 12 240 / 12 130."""
+    assert not is_sane(rate("12240", "12130"), CBU_USD)
+    assert not is_sane(rate("12240", "12130"), None)
 
 
 # ---------- 1-shart: musbat ----------
@@ -79,26 +107,27 @@ def test_accepts_sell_equal_to_buy() -> None:
     assert is_sane(rate("12200", "12200"), CBU_USD)
 
 
-# ---------- 3-shart: sotish <= sotib olish * 1,5 ----------
+# ---------- 3-shart: sotish <= sotib olish * 2 ----------
 
 def test_spread_limit_is_inclusive() -> None:
-    assert is_sane(rate("100", "150"), None)
-    assert not is_sane(rate("100", "150.01"), None)
+    assert is_sane(rate("100", "200"), None)
+    assert not is_sane(rate("100", "200.01"), None)
 
 
-# ---------- 4-shart: CBU kursidan ±20% ----------
+# ---------- 4-shart: CBU kursidan ±35% ----------
 
 def test_cbu_limits_are_inclusive() -> None:
     cbu = Decimal("10000")
-    assert is_sane(rate("8000", "12000"), cbu)       # aniq -20% va +20%
-    assert not is_sane(rate("7999.99", "9000"), cbu)  # sotib olish -20% dan past
-    assert not is_sane(rate("9000", "12000.01"), cbu)  # sotish +20% dan yuqori
+    assert is_sane(rate("6500", "9000"), cbu)          # sotib olish aniq -35%
+    assert is_sane(rate("9000", "13500"), cbu)         # sotish aniq +35%
+    assert not is_sane(rate("6499.99", "9000"), cbu)   # sotib olish -35% dan past
+    assert not is_sane(rate("9000", "13500.01"), cbu)  # sotish +35% dan yuqori
 
 
 def test_both_buy_and_sell_are_checked_against_cbu() -> None:
     cbu = Decimal("10000")
-    assert not is_sane(rate("7000", "9000"), cbu)    # faqat sotib olish chetda
-    assert not is_sane(rate("11000", "13000"), cbu)  # faqat sotish chetda
+    assert not is_sane(rate("6000", "9000"), cbu)    # faqat sotib olish chetda
+    assert not is_sane(rate("11000", "14000"), cbu)  # faqat sotish chetda
 
 
 def test_without_cbu_rate_the_cbu_check_is_skipped() -> None:
@@ -110,8 +139,8 @@ def test_without_cbu_rate_the_cbu_check_is_skipped() -> None:
 def test_sanity_problem_explains_the_reason() -> None:
     assert sanity_problem(rate("12150", "12240"), CBU_USD) is None
     assert "kichik" in sanity_problem(rate("12240", "12150"), None)
-    assert "1.5" in sanity_problem(rate("100", "200"), None)
-    assert "CBU" in sanity_problem(rate("100", "120"), CBU_USD)
+    assert "2 baravar" in sanity_problem(rate("100", "250"), None)
+    assert "±35%" in sanity_problem(rate("100", "120"), CBU_USD)
     assert "USD" in sanity_problem(rate("0", "1"), None)
 
 

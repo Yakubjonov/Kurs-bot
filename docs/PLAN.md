@@ -656,9 +656,14 @@ Manbalar: [bank.uz/currency](https://bank.uz/currency), [bank.uz/terms](https://
   - 24 soatdan 3 kungacha: ⚠️ belgisi va to'liq sana bilan;
   - 3 kundan eski: ko'rsatilmaydi.
 - Bitta bank ishlamasa, qolganlari ko'rinaveradi.
-- **Mantiqiy tekshiruv** (rejadan keyingi qaror): `sell ≤ buy × 1,5`; `sell < buy` bo'lsa,
-  rad etiladi; `buy` va `sell` har biri Markaziy bank kursidan ±20% dan ko'p farq qilsa,
-  rad etiladi.
+- **Mantiqiy tekshiruv** (11.3 dan keyin yumshatildi, barcha valyutalar uchun bir xil):
+  `sell ≤ buy × 2`; `sell < buy` bo'lsa, rad etiladi; `buy` va `sell` har biri Markaziy bank
+  kursidan ±35% dan ko'p farq qilsa, rad etiladi.
+  - **Sabab:** tekshiruvning maqsadi faqat **aniq xatolarni** ushlash: yo'qolgan nol, almashgan
+    ustunlar, absurd raqam. Bank kursi foydali yoki yo'qligini baholash uning ishi emas.
+    Avvalgi qoidalar (1,5 baravar, ±20%) Poytaxt'ning to'g'ri RUB kursini (`110 / 170`) rad
+    etardi.
+  - Dastlabki qaror (11.1): 1,5 baravar va ±20%.
 - Sayt xato bersa, unga 5 daqiqa qayta so'rov yuborilmaydi.
 - **Yangilash fon vazifasida:** bot ishga tushganda `asyncio` vazifasi ishga tushadi va
   kurslarni bazaga yozib turadi. Foydalanuvchi har doim bazadan **darhol** oladi. Bot
@@ -777,17 +782,21 @@ BANKS: list[BankSource] = [
     qabul qilinadi:
     1. `buy > 0` va `sell > 0`;
     2. `sell ≥ buy` (sotish kursi sotib olish kursidan kichik bo'lsa, rad etiladi);
-    3. `sell ≤ buy × 1,5`;
-    4. `buy` ham, `sell` ham Markaziy bank kursidan ±20% oralig'ida bo'lishi kerak:
-       `cbu × 0,8 ≤ qiymat ≤ cbu × 1,2`. CBU kursi `cbu_api.fetch_rates()` dan olinadi
-       (`Rate.per_unit`). Agar CBU kursi olinmasa (`cbu_rate=None`), 4-shart o'tkazib
-       yuboriladi, 1–3-shartlar tekshiriladi va logga `WARNING` yoziladi.
+    3. `sell ≤ buy × 2` (`MAX_SELL_TO_BUY`);
+    4. `buy` ham, `sell` ham Markaziy bank kursidan ±35% oralig'ida bo'lishi kerak
+       (`MAX_CBU_DEVIATION`): `cbu × 0,65 ≤ qiymat ≤ cbu × 1,35`. CBU kursi
+       `cbu_api.fetch_rates()` dan olinadi (`Rate.per_unit`). Agar CBU kursi olinmasa
+       (`cbu_rate=None`), 4-shart o'tkazib yuboriladi, 1–3-shartlar tekshiriladi va logga
+       `WARNING` yoziladi.
 
-    Misollar (CBU: USD 12 185,77, RUB 147,22): Ipoteka `RUB 50 / 150` → rad etiladi
-    (`50 < 117,78`, `150 > 50 × 1,5`); NBU `USD 12 150 / 12 240` → qabul qilinadi.
-    ⚠️ RUB'da banklar oralig'i keng: NBU `RUB 120` CBU'dan −18,5% farq qiladi. Bu
-    chegaraga yaqin, kelajakda to'g'ri RUB kursi ham rad etilishi mumkin. Rad etilgan
-    kurs logga `WARNING` bo'lib tushadi, shuning uchun buni sezish mumkin.
+    Maqsad: faqat aniq xatolarni ushlash (yuqoridagi "Foydalanuvchi qarorlari"ga qarang).
+    Misollar (CBU: USD 12 185,77, RUB 147,22):
+    - Poytaxt `RUB 110 / 170` → qabul qilinadi (1,55 baravar; `110 ≥ 95,69`);
+    - Ipoteka `RUB 50 / 150` → rad etiladi (3 baravar; `50 < 95,69`);
+    - yo'qolgan nol `USD 1 213 / 12 240` → rad etiladi (10 baravar; CBU'dan −90%);
+    - almashgan ustunlar `USD 12 240 / 12 130` → rad etiladi (`sell < buy`);
+    - cheklov: ikkala kursda ham nol yo'qolsa (`1 213 / 1 224`), uni faqat 4-shart ushlaydi.
+      Shuning uchun CBU kursi bo'lmasa, bunday kurs o'tib ketadi.
 - **Crawl-delay:** `BankUzProvider` oxirgi so'rov vaqtini eslab qoladi va keyingi so'rovdan
   oldin kamida 3 soniya o'tishini kutadi. Saytlarga faqat fon vazifasi murojaat qiladi,
   shuning uchun bir vaqtda ikki so'rov ketmaydi (lock kerak emas). `sleep` va soat
@@ -1001,7 +1010,7 @@ Source: bank.uz, banks' open data
 
 | Fayl | Nimani tekshiradi |
 |---|---|
-| `test_banks_base.py` | `is_sane`: har bir shart alohida (0 yoki manfiy, `sell < buy`, `sell > buy × 1,5`, CBU'dan ±20% tashqarida, aniq chegarada qabul qilinadi, `cbu_rate=None` bo'lsa 4-shart o'tkazib yuboriladi), haqiqiy misollar (Ipoteka `50/150` rad etiladi, NBU qabul qilinadi); eskirganlik chegaralari (24 soat va 3 kun aniq chegarada); `sources.py` da kodlar takrorlanmaydi va provayder nomlari to'g'ri |
+| `test_banks_base.py` | `is_sane`: har bir shart alohida (0 yoki manfiy, `sell < buy`, `sell > buy × 2`, CBU'dan ±35% tashqarida, aniq chegarada qabul qilinadi, `cbu_rate=None` bo'lsa 4-shart o'tkazib yuboriladi), haqiqiy misollar (Ipoteka `50/150` rad etiladi, NBU qabul qilinadi); eskirganlik chegaralari (24 soat va 3 kun aniq chegarada); `sources.py` da kodlar takrorlanmaydi va provayder nomlari to'g'ri |
 | `test_open_data.py` | fixture → `BankRate` lar; faqat `BANK`; bo'sh qiymat o'tkazib yuboriladi; JSON emas yoki HTTP xato → `BankResult.error` |
 | `test_bankuz.py` | fixture → USD/EUR/RUB, `Decimal`, vaqt `+05:00`; jadval yo'q → `error`; so'rovlar orasida ≥ 3 s (soxta `sleep` va soat bilan) |
 | `test_database.py` | 2-migratsiya: versiya 2; 1-versiyadagi bazada `users` saqlanadi; qayta ishga tushirish xato bermaydi |
@@ -1018,7 +1027,7 @@ shuning uchun testlar qachon ishga tushirilishidan qat'i nazar bir xil natija be
 Har bir qism oxirida: testlar (`pytest -q`) o'tadi, `PLAN.md` da `[x]` qo'yiladi, commit
 qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
 
-- [x] **11.2 Asos:** `base.py` (ma'lumot turlari, interfeys, `is_sane` CBU ±20% bilan,
+- [x] **11.2 Asos:** `base.py` (ma'lumot turlari, interfeys, `is_sane` CBU bilan,
       `freshness`) va `sources.py`; `test_banks_base.py`. Commit: `Add bank rates provider interface`
   - `BankProvider` — `typing.Protocol` (`@runtime_checkable`: `isinstance` bilan tekshirsa bo'ladi);
   - `sanity_problem(rate, cbu_rate)` sabab matnini qaytaradi (log uchun), `is_sane` — ha/yo'q;
@@ -1034,14 +1043,16 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
   - `_download`: HTTP xato, vaqt tugashi (8 s), ulanish xatosi, JSON emasligi → `OpenDataError`;
   - `OpenDataProvider.fetch`: banklar parallel; xato → `BankResult(error=...)` va logda
     `WARNING`, kutilmagan xato ham botni yiqitmaydi;
-  - botsiz sinash: `python -m bot.services.banks.open_data` (CBU ±20% tekshiruvi bilan);
+  - botsiz sinash: `python -m bot.services.banks.open_data` (CBU bilan tekshiruv natijasi ham chiqadi);
   - fixture'lar: `poytaxt_rates.json` (haqiqiy javob, 2026-12-13 14:33, shaxsiy ma'lumot yo'q),
     `open_data_blanks.json` (qo'lda); kelib chiqishi `tests/fixtures/banks/README.md` da;
   - "sayt ishlamasa" testlari `127.0.0.1` dagi soxta `aiohttp.web` server bilan (500, HTML,
     sekin javob, yopiq port); 30 ta yangi test; **485 passed**
-  - ⚠️ **Ochiq savol (foydalanuvchi uchun):** Poytaxt RUB `110 / 170` (12.12.2026) mantiqiy
-    tekshiruvdan o'tmaydi: `170 / 110 = 1,55 > 1,5` va `110` CBU'dan (147,22) −25%. Qoida
-    o'zgarmasa, botda Poytaxt RUB ko'rinmaydi (USD va EUR ko'rinadi).
+  - ✅ **Hal qilindi:** Poytaxt RUB `110 / 170` (12.12.2026) eski qoidalardan o'tmas edi
+    (`170 / 110 = 1,55 > 1,5`; `110` CBU'dan −25%). Foydalanuvchi qarori bilan qoidalar
+    yumshatildi: 2 baravar va ±35% (sababi "Foydalanuvchi qarorlari"da). Testlar yangilandi:
+    Poytaxt RUB qabul qilinadi; Ipoteka `50 / 150`, yo'qolgan nol (`USD 1 213`), ortiqcha nol
+    va almashgan ustunlar rad etiladi; **491 passed**
 - [ ] **11.4 bank.uz provayderi:** `bankuz.py`, Crawl-delay va HTML fixture'lar;
       `test_bankuz.py`. Commit: `Add bank.uz rates provider`
 - [ ] **11.5 Baza:** 2-migratsiya, `bot/db/banks.py`, `database.py` izohi;
@@ -1071,10 +1082,10 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
 **Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot),
 10-bosqich (loglar) — hammasi GitHub'da. Testlar: **420 passed**.
 11-bosqich (bank kurslari): 11.0 tadqiqot, 11.1 reja, 11.2 asos (`base.py`, `sources.py`),
-11.3 `open_data.py` tugadi. Testlar: **485 passed**.
+11.3 `open_data.py` tugadi; mantiqiy tekshiruv yumshatildi (2 baravar, ±35%).
+Testlar: **491 passed**.
 
-**Keyingi qadam:** 11.4 — `bot/services/banks/bankuz.py` (reja: "11.1 Reja" bo'limi).
-Ochiq savol: Poytaxt RUB mantiqiy tekshiruvdan o'tmaydi (11.3 ga qarang). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
+**Keyingi qadam:** 11.4 — `bot/services/banks/bankuz.py` (reja: "11.1 Reja" bo'limi). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
 AllRatesToday'dan voz kechilgan, `.env` da uning kaliti yo'q.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
