@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 10-bosqich (loglar) tugadi, commit qilingan, GitHub'ga hali yuklanmagan
+> **Hozirgi bosqich:** 10-bosqich (loglar) tugadi va GitHub'ga yuklangan
 
 ---
 
@@ -513,14 +513,14 @@ yo'qolib ketadi.
 - [x] README'lar (3 tilda): ishga tushirish bo'limida `LOG_LEVEL`, badge 420
 - [x] Commit: `Make log level configurable`
 - [ ] Foydalanuvchi botni ishga tushirib, terminalda update qatorlari yo'qligini tekshiradi
-- [ ] GitHub'ga yuklash (foydalanuvchi bilan birga)
+- [x] GitHub'ga yuklash (2026-12-13)
 
 ---
 
-## Keyingi sessiya uchun (2026-12-12 holati)
+## Keyingi sessiya uchun (2026-12-13 holati)
 
-**Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot) GitHub'da;
-10-bosqich (loglar) commit qilingan, GitHub'ga hali yuklanmagan. Testlar: **420 passed**.
+**Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot),
+10-bosqich (loglar) — hammasi GitHub'da. Testlar: **420 passed**.
 
 **Keyingi qadam:** yangi reja kerak. Bazada kelajak uchun joy tayyor:
 kurs ogohlantirishlari (`alerts`) va bank kurslari (`banks`, `bank_rates`) yangi
