@@ -51,11 +51,9 @@ def test_asked_currency_is_main_result() -> None:
     lines = reply.splitlines()
 
     assert lines[0] == "📥 Siz kiritdingiz: <b>100 000 so'm → $</b>"
-    assert lines[2] == "🇺🇸 <b>8,33 $</b>"                # asosiy: qalin, tepada
-    assert "<i>Boshqa valyutalarda:</i>" in lines
-    assert "<i>🇪🇺 7,69 €</i>" in lines                    # qolganlari: qiya, pastda
-    assert "<i>🇷🇺 666,67 ₽</i>" in lines
-    assert lines.index("<i>🇪🇺 7,69 €</i>") > 2
+    assert lines[2] == "🏛 Markaziy bank kursi bo'yicha:"
+    assert lines[3] == "🇺🇸 <b>8,33 $</b>"                # asosiy: qalin, tepada
+    assert lines[4] == "<i>🇪🇺 7,69 € · 🇷🇺 666,67 ₽</i>"   # qolganlari: bitta qiya qatorda
     assert "<i>1 USD = 12 000,00 so'm</i>" in lines
 
 
@@ -64,15 +62,14 @@ def test_currency_to_som() -> None:
     lines = reply.splitlines()
 
     assert lines[0] == "📥 Siz kiritdingiz: <b>100 $ → so'm</b>"
-    assert lines[2] == "🇺🇿 <b>1 200 000 so'm</b>"
-    assert "<i>🇪🇺 92,31 €</i>" in lines
-    assert "<i>🇷🇺 8 000,00 ₽</i>" in lines
-    assert not any(line.startswith("<i>🇺🇸") for line in lines)  # manba takrorlanmaydi
+    assert lines[3] == "🇺🇿 <b>1 200 000 so'm</b>"
+    assert lines[4] == "<i>🇪🇺 92,31 € · 🇷🇺 8 000,00 ₽</i>"
+    assert "🇺🇸" not in lines[4]                           # manba takrorlanmaydi
 
 
 def test_currency_to_currency() -> None:
     reply = _render("1,5 mln qancha evro")
-    assert reply.splitlines()[2] == "🇪🇺 <b>115,38 €</b>"
+    assert reply.splitlines()[3] == "🇪🇺 <b>115,38 €</b>"
 
 
 def test_plain_som_shows_all_currencies_equally() -> None:
@@ -86,7 +83,7 @@ def test_plain_som_shows_all_currencies_equally() -> None:
 
 def test_currency_without_target_goes_to_som() -> None:
     reply = _render("100 $")
-    assert reply.splitlines()[2] == "🇺🇿 <b>1 200 000 so'm</b>"
+    assert reply.splitlines()[3] == "🇺🇿 <b>1 200 000 so'm</b>"
 
 
 def test_tiny_result_gets_more_decimals() -> None:

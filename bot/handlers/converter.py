@@ -10,7 +10,15 @@ from aiogram.types import CallbackQuery, Message
 from bot.filters import MenuButton
 from bot.i18n import DEFAULT_LANGUAGE, t
 from bot.keyboards import AmountChoice, amount_choice_menu
-from bot.services.cbu_api import CbuApiError, Rate, fetch_rates
+from bot.services.banks.offers import (
+    BankOffer,
+    buy_currency_cost,
+    buy_with_som,
+    sell_currency,
+    sell_for_som,
+)
+from bot.services.banks.service import BankBoard, BankRatesService
+from bot.services.cbu_api import CURRENCIES, CbuApiError, Rate, fetch_rates
 from bot.utils.formatting import (
     CURRENCY_FLAGS,
     currency_sign,
@@ -41,6 +49,9 @@ AMBIGUOUS_BELOW = Decimal(1000)
 
 # Xato xabarida foydalanuvchi matnining eng ko'p shuncha belgisi ko'rsatiladi
 MAX_ECHO_LENGTH = 100
+
+# Eng yaxshi narxdagi banklar shundan ko'p bo'lsa, qolgani "+N" (javob ekranga sig'sin)
+MAX_BANK_NAMES = 2
 
 
 # --- Hisoblash ---------------------------------------------------------------
@@ -90,42 +101,120 @@ def _footer(currencies: list[str], rates: dict[str, Rate], lang: str) -> list[st
     return lines + [f"<i>{t(lang, 'convert.rates_date', date=day)}</i>"]
 
 
+def bank_names(names: tuple[str, ...], lang: str = DEFAULT_LANGUAGE) -> str:
+    """"NBU, Hamkorbank" — ko'pi bilan MAX_BANK_NAMES ta, qolgani "+N"."""
+    shown = ", ".join(html.quote(name) for name in names[:MAX_BANK_NAMES])
+    hidden = len(names) - MAX_BANK_NAMES
+    if hidden > 0:
+        shown += " " + t(lang, "convert.more_banks", count=hidden)
+    return shown
+
+
+def _has_rates(board: BankBoard | None) -> bool:
+    """Bankda umuman kurs bormi (eskirgan bo'lsa ham)."""
+    return board is not None and bool(board.quotes)
+
+
+def _offer_lines(key: str, amount_text: str, offer: BankOffer, currency: str,
+                 lang: str) -> list[str]:
+    """Fe'lli qator va uning ostida banklar: "💰 100 $ sotsangiz, olasiz: ..." + "     NBU"."""
+    return [
+        t(lang, key, amount=amount_text, value=money(offer.value, currency, lang)),
+        t(lang, "convert.bank_names", banks=bank_names(offer.banks, lang)),
+    ]
+
+
+def _bank_block(
+    amount: Decimal, source: str, target: str | None, boards: dict[str, BankBoard], lang: str
+) -> list[str]:
+    """"🏦 Banklarda" bloki. Bo'sh ro'yxat: ko'rsatadigan narsa yo'q (javob bugungidek).
+
+    - so'm, valyuta so'ralmagan ("1 mln"): uchala valyuta uchun faqat "olish";
+    - valyuta → so'm ("100 $"): avval sotish, keyin olish (teskari);
+    - so'm → valyuta ("1 mln necha dollar"): avval olish, keyin sotish (teskari);
+    - valyuta → valyuta: blok yo'q (12-bosqich qarori, 1-savol: A).
+    Eski kurs bilan hisoblanmaydi: yangi kurs yo'q bo'lsa, bitta ⚠️ qator.
+    """
+    no_fresh = [t(lang, "convert.no_fresh_banks")]
+
+    if source == UZS and target is None:
+        lines = []
+        for code, board in boards.items():
+            offer = buy_with_som(amount, board)
+            if offer is not None:
+                lines.append(t(lang, "convert.bank_buy_line", flag=CURRENCY_FLAGS[code],
+                               value=money(offer.value, code, lang),
+                               banks=bank_names(offer.banks, lang)))
+        if lines:
+            return [t(lang, "convert.banks_buy_header"), *lines]
+        return no_fresh if any(_has_rates(board) for board in boards.values()) else []
+
+    if (source == UZS) == (target == UZS):
+        return []   # valyutadan valyutaga (yoki bir xil valyuta)
+
+    code = target if source == UZS else source
+    board = boards.get(code)
+    if not _has_rates(board):
+        return []
+    amount_text = describe(amount, source, lang)
+    if source == UZS:
+        steps = [("convert.bank_buy_som", buy_with_som(amount, board), code),
+                 ("convert.bank_sell_som", sell_for_som(amount, board), code)]
+    else:
+        steps = [("convert.bank_sell_fx", sell_currency(amount, board), UZS),
+                 ("convert.bank_buy_fx", buy_currency_cost(amount, board), UZS)]
+
+    lines = [t(lang, "convert.banks_header")]
+    for key, offer, currency in steps:
+        if offer is not None:
+            lines += _offer_lines(key, amount_text, offer, currency, lang)
+    return lines if len(lines) > 1 else no_fresh
+
+
 def render_conversion(
     amount: Decimal,
     source: str,
     target: str | None,
     rates: dict[str, Rate],
     lang: str = DEFAULT_LANGUAGE,
+    boards: dict[str, BankBoard] | None = None,
 ) -> str:
-    """Hisoblash natijasini Telegram xabari ko'rinishiga keltiradi."""
+    """Hisoblash natijasini Telegram xabari ko'rinishiga keltiradi.
+
+    `boards`: valyuta -> banklardagi kurslar (BankRatesService.get). None yoki bo'sh bo'lsa,
+    "🏦 Banklarda" bloki chiqmaydi.
+    """
+    lines = []
     # "100 000" (so'm, so'ralgan valyuta yo'q): uchala valyuta teng ko'rsatiladi
     if target is None and source == UZS:
-        lines = [_entered(f"<b>{describe(amount, UZS, lang)}</b>", lang), ""]
+        lines += [_entered(f"<b>{describe(amount, UZS, lang)}</b>", lang), "",
+                  t(lang, "convert.cbu_header")]
         for code in rates:
             value = convert(amount, UZS, code, rates)
             lines.append(f"{CURRENCY_FLAGS[code]} <b>{money(value, code, lang)}</b>")
-        return "\n".join(lines + [""] + _footer([], rates, lang))
-
-    # Aks holda: asosiy natija tepada qalin, qolganlari pastda qiya harflarda
-    target = target or UZS
-    main = convert(amount, source, target, rates)
-    asked = f"{describe(amount, source, lang)} → {currency_sign(target, lang)}"
-    lines = [
-        _entered(f"<b>{asked}</b>", lang),
-        "",
-        f"{CURRENCY_FLAGS[target]} <b>{money(main, target, lang)}</b>",
-    ]
-
-    others = [code for code in (UZS, *rates) if code not in (source, target)]
-    if others:
-        lines += ["", f"<i>{t(lang, 'convert.others')}</i>"]
+        footer = _footer([], rates, lang)
+    else:
+        # Asosiy natija qalin; qolgan valyutalar ostida bitta qiya qatorda
+        target = target or UZS
+        main = convert(amount, source, target, rates)
+        asked = f"{describe(amount, source, lang)} → {currency_sign(target, lang)}"
         lines += [
-            f"<i>{CURRENCY_FLAGS[code]} "
-            f"{money(convert(amount, source, code, rates), code, lang)}</i>"
-            for code in others
+            _entered(f"<b>{asked}</b>", lang),
+            "",
+            t(lang, "convert.cbu_header"),
+            f"{CURRENCY_FLAGS[target]} <b>{money(main, target, lang)}</b>",
         ]
+        others = [code for code in (UZS, *rates) if code not in (source, target)]
+        if others:
+            parts = [f"{CURRENCY_FLAGS[code]} {money(convert(amount, source, code, rates), code, lang)}"
+                     for code in others]
+            lines.append("<i>" + " · ".join(parts) + "</i>")
+        footer = _footer([source, target], rates, lang)
 
-    return "\n".join(lines + [""] + _footer([source, target], rates, lang))
+    bank = _bank_block(amount, source, target, boards or {}, lang)
+    if bank:
+        lines += ["", *bank]
+    return "\n".join(lines + [""] + footer)
 
 
 def render_error(text: str, error: ParseError, lang: str = DEFAULT_LANGUAGE) -> str:
@@ -150,8 +239,23 @@ def _error_reason(error: ParseError, lang: str) -> str:
     return t(lang, f"convert.errors.{error.kind.value}", **params)
 
 
+async def load_boards(bank_rates: BankRatesService | None) -> dict[str, BankBoard]:
+    """Banklardagi kurslar (bazadan, internetsiz). Xato bo'lsa — bo'sh: hisoblash buzilmaydi."""
+    if bank_rates is None:
+        return {}
+    try:
+        return {code: await bank_rates.get(code) for code in CURRENCIES}
+    except Exception:  # noqa: BLE001 - bank qismi asosiy hisoblashni yiqitmasligi kerak
+        logger.exception("Bank kurslarini o'qib bo'lmadi: hisoblash bank blokisiz")
+        return {}
+
+
 async def build_result(
-    amount: Decimal, source: str, target: str | None, lang: str = DEFAULT_LANGUAGE
+    amount: Decimal,
+    source: str,
+    target: str | None,
+    lang: str = DEFAULT_LANGUAGE,
+    bank_rates: BankRatesService | None = None,
 ) -> str:
     """Kurslarni olib, hisoblash natijasini qaytaradi."""
     try:
@@ -160,7 +264,8 @@ async def build_result(
         logger.exception("Kurslarni olib bo'lmadi")
         entered = _entered(f"<b>{describe(amount, source, lang)}</b>", lang)
         return f"{entered}\n\n{t(lang, 'common.rates_unavailable')}"
-    return render_conversion(amount, source, target, rates, lang)
+    boards = await load_boards(bank_rates)
+    return render_conversion(amount, source, target, rates, lang, boards)
 
 
 # --- Handler'lar -------------------------------------------------------------
@@ -172,8 +277,12 @@ async def ask_amount(message: Message, lang: str = DEFAULT_LANGUAGE) -> None:
 
 
 @router.message(F.text, ~F.text.startswith("/"))
-async def convert_text(message: Message, lang: str = DEFAULT_LANGUAGE) -> None:
-    """Foydalanuvchi yozgan summani hisoblaydi."""
+async def convert_text(
+    message: Message,
+    lang: str = DEFAULT_LANGUAGE,
+    bank_rates: BankRatesService | None = None,   # aiogram beradi (main.py: dp["bank_rates"])
+) -> None:
+    """Foydalanuvchi yozgan summani hisoblaydi (banklardagi eng yaxshi narx bilan)."""
     text = message.text or ""
     try:
         parsed = parse_amount(text)
@@ -192,13 +301,16 @@ async def convert_text(message: Message, lang: str = DEFAULT_LANGUAGE) -> None:
         return
 
     await message.answer(
-        await build_result(parsed.amount, parsed.currency or UZS, parsed.target, lang)
+        await build_result(parsed.amount, parsed.currency or UZS, parsed.target, lang, bank_rates)
     )
 
 
 @router.callback_query(AmountChoice.filter())
 async def on_amount_choice(
-    callback: CallbackQuery, callback_data: AmountChoice, lang: str = DEFAULT_LANGUAGE
+    callback: CallbackQuery,
+    callback_data: AmountChoice,
+    lang: str = DEFAULT_LANGUAGE,
+    bank_rates: BankRatesService | None = None,
 ) -> None:
     """Inline tugmadagi tanlov bo'yicha hisoblaydi."""
     try:
@@ -221,7 +333,7 @@ async def on_amount_choice(
     target = callback_data.target or None
     if target == callback_data.currency:
         target = None
-    text = await build_result(amount, callback_data.currency, target, lang)
+    text = await build_result(amount, callback_data.currency, target, lang, bank_rates)
     if isinstance(callback.message, Message):
         try:
             await callback.message.edit_text(text)

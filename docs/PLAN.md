@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 12-bosqich ("aqlli" hisoblash): reja tasdiqlandi; 12.1 (hisob) va 12.2 (javob) bajarilmoqda
+> **Hozirgi bosqich:** 12-bosqich ("aqlli" hisoblash): 12.1 (hisob) va 12.2 (javob) tugadi; keyingisi 12.3 ([🏦 Barcha banklar] tugmasi)
 
 ---
 
@@ -1472,8 +1472,23 @@ Har qism oxirida: testlar o'tadi, `[x]`, commit, to'xtab "davom etamizmi?".
     `None`; yaxlitlash yo'q (ko'rsatishda);
   - `test_bank_offers.py`: 10 ta test (namuna raqamlari, tenglik, eskirgan kurs, `Decimal`
     aniqligi, yo'nalish almashmaganini tekshiruvchi "olish ≥ sotish"); **632 passed**
-- [ ] **12.2 Javob:** `render_conversion` yangi ko'rinishi, matnlar (4 tilda), handler'larga
+- [x] **12.2 Javob:** `render_conversion` yangi ko'rinishi, matnlar (4 tilda), handler'larga
       `bank_rates`; testlar. Commit: `Show best bank rates in conversions`
+  - `converter.py`: `🏛` sarlavha; boshqa valyutalar bitta qiya qatorda; `_bank_block`
+    (yo'nalish summaning valyutasidan; fe'lli qatorlar; `+N`, `MAX_BANK_NAMES = 2`;
+    yangi kurs yo'q → bitta ⚠️ qator; valyutadan valyutaga va ma'lumot yo'q → blok yo'q);
+    `load_boards` — bank xizmatidagi xato logga yoziladi, hisoblash blokisiz chiqadi;
+    `convert_text` va `on_amount_choice` `bank_rates` oladi (`main.py` o'zgarmadi);
+  - matnlar 4 tilda: `convert.cbu_header`, `banks_header`, `banks_buy_header`,
+    `bank_sell_fx`, `bank_buy_fx`, `bank_buy_som`, `bank_sell_som`, `bank_buy_line`
+    (rejada yo'q edi: "1 mln" qatori), `bank_names`, `more_banks`, `no_fresh_banks`;
+    `convert.others` olib tashlandi. `convert.all_banks` 12.3 da qo'shiladi;
+  - qator uzunligi testi: ≤ 33; istisnolar — fe'lli 💰/🛒 qatorlar (≤ 52) va 12-bosqichdan
+    oldingi birinchi/oxirgi qator (ruscha "Курс Центрального банка, 13.12.2026" — 35);
+  - haqiqiy bazadagi kurslar bilan ko'rinish tekshirildi: namunalar bilan bir xil;
+  - mavjud hisoblash testlari yangi tartibga moslandi; `test_smart_conversion.py`: 42 ta
+    test (namunalar harfma-harf, yo'nalish, 4 til, eski kurs, `+N`, 16 qator, xato
+    holati, handler'lar); **674 passed**
 - [ ] **12.3 Tugma:** [🏦 Barcha banklar] (yangi xabar), noaniq summa tugmasi; testlar.
       Commit: `Add all banks button to conversions`
 - [ ] **12.4 Yakun:** foydalanuvchi Telegram'da tekshiradi; README (3 tilda), badge;

@@ -88,9 +88,9 @@ def test_conversion_in_english() -> None:
     parsed = parse_amount("100 ming necha dollar")
     lines = render_conversion(parsed.amount, UZS, parsed.target, RATES, "en").splitlines()
     assert lines[0] == "📥 You entered: <b>100,000 UZS → $</b>"
-    assert lines[2] == "🇺🇸 <b>8.33 $</b>"
-    assert "<i>In other currencies:</i>" in lines
-    assert "<i>🇷🇺 666.67 ₽</i>" in lines
+    assert lines[2] == "🏛 At the Central Bank rate:"
+    assert lines[3] == "🇺🇸 <b>8.33 $</b>"
+    assert lines[4] == "<i>🇪🇺 7.69 € · 🇷🇺 666.67 ₽</i>"
     assert "<i>1 USD = 12,000.00 UZS</i>" in lines
     assert lines[-1] == "<i>Central Bank rate, Dec 11, 2026</i>"
 
