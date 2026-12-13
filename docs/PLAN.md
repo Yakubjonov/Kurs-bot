@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.0 tadqiqot va 11.1 reja tugadi, keyingisi 11.2
+> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.2 (asos) tugadi, keyingisi 11.3
 
 ---
 
@@ -733,7 +733,7 @@ class BankRate:            # bitta valyuta kursi
 @dataclass(frozen=True)
 class BankResult:          # bitta bankning natijasi
     bank: BankSource
-    rates: list[BankRate]  # xato bo'lsa, bo'sh
+    rates: tuple[BankRate, ...] = ()  # xato bo'lsa, bo'sh (tuple: o'zgarmas)
     error: str | None = None
 
 class BankProvider(Protocol):          # interfeys
@@ -1018,8 +1018,14 @@ shuning uchun testlar qachon ishga tushirilishidan qat'i nazar bir xil natija be
 Har bir qism oxirida: testlar (`pytest -q`) o'tadi, `PLAN.md` da `[x]` qo'yiladi, commit
 qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
 
-- [ ] **11.2 Asos:** `base.py` (ma'lumot turlari, interfeys, `is_sane` CBU ±20% bilan,
+- [x] **11.2 Asos:** `base.py` (ma'lumot turlari, interfeys, `is_sane` CBU ±20% bilan,
       `freshness`) va `sources.py`; `test_banks_base.py`. Commit: `Add bank rates provider interface`
+  - `BankProvider` — `typing.Protocol` (`@runtime_checkable`: `isinstance` bilan tekshirsa bo'ladi);
+  - `sanity_problem(rate, cbu_rate)` sabab matnini qaytaradi (log uchun), `is_sane` — ha/yo'q;
+  - chegaralar o'zgarmaslarda: `MAX_SELL_TO_BUY`, `MAX_CBU_DEVIATION`, `STALE_AFTER`,
+    `EXPIRE_AFTER`; hamma chegaralar "ichida" hisoblanadi (aniq 24 soat — hali yangi);
+  - `CURRENCIES` `cbu_api` dan olinadi (takrorlanmaydi);
+  - 35 ta yangi test (11.0 dagi haqiqiy kurslar bilan); **455 passed**
 - [ ] **11.3 Ochiq ma'lumot provayderi:** `open_data.py` va JSON fixture'lar;
       `test_open_data.py`. Commit: `Add open data bank rates provider`
 - [ ] **11.4 bank.uz provayderi:** `bankuz.py`, Crawl-delay va HTML fixture'lar;
@@ -1050,10 +1056,10 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
 
 **Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot),
 10-bosqich (loglar) — hammasi GitHub'da. Testlar: **420 passed**.
-11-bosqich (bank kurslari): 11.0 tadqiqot va 11.1 reja tugadi (kod yozilmagan).
+11-bosqich (bank kurslari): 11.0 tadqiqot, 11.1 reja, 11.2 asos (`base.py`, `sources.py`)
+tugadi. Testlar: **455 passed**.
 
-**Keyingi qadam:** 11.2 — `bot/services/banks/base.py` va `sources.py` (reja: "11.1 Reja"
-bo'limi). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
+**Keyingi qadam:** 11.3 — `bot/services/banks/open_data.py` (reja: "11.1 Reja" bo'limi). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
 AllRatesToday'dan voz kechilgan, `.env` da uning kaliti yo'q.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
