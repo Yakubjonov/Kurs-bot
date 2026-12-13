@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.2 (asos) tugadi, keyingisi 11.3
+> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.3 (ochiq ma'lumot provayderi) tugadi, keyingisi 11.4
 
 ---
 
@@ -1026,8 +1026,22 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
     `EXPIRE_AFTER`; hamma chegaralar "ichida" hisoblanadi (aniq 24 soat — hali yangi);
   - `CURRENCIES` `cbu_api` dan olinadi (takrorlanmaydi);
   - 35 ta yangi test (11.0 dagi haqiqiy kurslar bilan); **455 passed**
-- [ ] **11.3 Ochiq ma'lumot provayderi:** `open_data.py` va JSON fixture'lar;
+- [x] **11.3 Ochiq ma'lumot provayderi:** `open_data.py` va JSON fixture'lar;
       `test_open_data.py`. Commit: `Add open data bank rates provider`
+  - `parse_open_data` (toza funksiya): faqat `BANK` va USD/EUR/RUB; bo'sh, `"-"` yoki son
+    bo'lmagan qiymat o'tkazib yuboriladi; bir valyuta bir necha marta kelsa, eng yangisi olinadi;
+    format o'zgarsa yoki kassa kursi bo'lmasa — tushunarli `OpenDataError`;
+  - `_download`: HTTP xato, vaqt tugashi (8 s), ulanish xatosi, JSON emasligi → `OpenDataError`;
+  - `OpenDataProvider.fetch`: banklar parallel; xato → `BankResult(error=...)` va logda
+    `WARNING`, kutilmagan xato ham botni yiqitmaydi;
+  - botsiz sinash: `python -m bot.services.banks.open_data` (CBU ±20% tekshiruvi bilan);
+  - fixture'lar: `poytaxt_rates.json` (haqiqiy javob, 2026-12-13 14:33, shaxsiy ma'lumot yo'q),
+    `open_data_blanks.json` (qo'lda); kelib chiqishi `tests/fixtures/banks/README.md` da;
+  - "sayt ishlamasa" testlari `127.0.0.1` dagi soxta `aiohttp.web` server bilan (500, HTML,
+    sekin javob, yopiq port); 30 ta yangi test; **485 passed**
+  - ⚠️ **Ochiq savol (foydalanuvchi uchun):** Poytaxt RUB `110 / 170` (12.12.2026) mantiqiy
+    tekshiruvdan o'tmaydi: `170 / 110 = 1,55 > 1,5` va `110` CBU'dan (147,22) −25%. Qoida
+    o'zgarmasa, botda Poytaxt RUB ko'rinmaydi (USD va EUR ko'rinadi).
 - [ ] **11.4 bank.uz provayderi:** `bankuz.py`, Crawl-delay va HTML fixture'lar;
       `test_bankuz.py`. Commit: `Add bank.uz rates provider`
 - [ ] **11.5 Baza:** 2-migratsiya, `bot/db/banks.py`, `database.py` izohi;
@@ -1056,10 +1070,11 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
 
 **Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot),
 10-bosqich (loglar) — hammasi GitHub'da. Testlar: **420 passed**.
-11-bosqich (bank kurslari): 11.0 tadqiqot, 11.1 reja, 11.2 asos (`base.py`, `sources.py`)
-tugadi. Testlar: **455 passed**.
+11-bosqich (bank kurslari): 11.0 tadqiqot, 11.1 reja, 11.2 asos (`base.py`, `sources.py`),
+11.3 `open_data.py` tugadi. Testlar: **485 passed**.
 
-**Keyingi qadam:** 11.3 — `bot/services/banks/open_data.py` (reja: "11.1 Reja" bo'limi). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
+**Keyingi qadam:** 11.4 — `bot/services/banks/bankuz.py` (reja: "11.1 Reja" bo'limi).
+Ochiq savol: Poytaxt RUB mantiqiy tekshiruvdan o'tmaydi (11.3 ga qarang). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
 AllRatesToday'dan voz kechilgan, `.env` da uning kaliti yo'q.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
