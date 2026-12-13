@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 11-bosqich (bank kurslari) tugadi va GitHub'da; keyingisi 12-bosqich ("aqlli" hisoblash bank kurslari bilan, g'oya "Keyingi sessiya uchun" bo'limida)
+> **Hozirgi bosqich:** 12-bosqich ("aqlli" hisoblash): reja yozildi, foydalanuvchi 3 ta savol va 3 ta taklifga javob berishi kutilmoqda; kod hali yo'q
 
 ---
 
@@ -1209,6 +1209,248 @@ Kirill matnlar qo'lda yoziladi (ў, қ, ғ, ҳ; `рубль`, qo'shimcha bilan `
 
 ---
 
+## 12-bosqich: "aqlli" hisoblash (bank kurslari bilan)
+
+> **Holat (2026-12-13):** reja yozildi, kod yozilmagan. 3 ta ochiq savol va 3 ta taklif
+> foydalanuvchi javobini kutmoqda (pastda). Javobdan keyin reja yangilanadi va 12.1 boshlanadi.
+
+**Maqsad:** foydalanuvchi summa yozganda bitta javobda ham Markaziy bank kursi bo'yicha
+natija, ham **banklardagi eng yaxshi narx** ko'rinadi. Asosiy qoida: foydalanuvchi uchun
+iloji boricha oddiy va tushunarli.
+
+**Qarorlar (foydalanuvchi, 11.8):**
+- bank logotiplari qo'yilmaydi;
+- alohida bank ichidagi hisoblash ("NBU da 100 $ qancha") qilinmaydi: faqat eng yaxshi
+  narx va [🏦 Barcha banklar] tugmasi.
+
+### Qoidalar
+
+- **Yo'nalish summaning valyutasidan aniqlanadi:**
+  - summa **valyutada** (`100 $`): foydalanuvchida dollar bor → avval **💰 Sotish** (sotsa
+    qancha so'm oladi, eng qimmat sotib oluvchi bank), keyin teskarisi **🛒 Olish** (shuncha
+    dollar olish uchun qancha so'm kerak, eng arzon sotuvchi bank);
+  - summa **so'mda va valyuta so'ralgan** (`1 mln necha dollar`): avval **🛒 Olish** (shu
+    so'mga qancha dollar olinadi), keyin teskarisi **💰 Sotish** (shuncha so'm olish uchun
+    qancha dollar sotish kerak);
+  - summa **so'mda, valyuta so'ralmagan** (`1 mln`): faqat **🛒 Olish**, uchala valyuta
+    uchun bittadan qator (3-taklif).
+- "Olish / Sotish" ma'nosi 11.7 dagidek (foydalanuvchi nuqtai nazaridan) va hisob faqat
+  `customer_prices` orqali: olish = `to_buy`, sotish = `to_sell`.
+- Eng yaxshi narx faqat 24 soatdan yosh (`FRESH`) kurslardan (`BankRatesService.get`);
+  tenglikda banklar nomi vergul bilan; **2 tadan ko'p bo'lsa**: `NBU, Hamkorbank +1`.
+- Yaxlitlash: so'm — butun son, valyuta — 2 xona (mavjud `money()` qoidasi).
+- Markaziy bank natijasi o'z joyida qoladi va qalin yoziladi (mavjud xatti-harakat).
+- Bank bloki ostida **[🏦 Barcha banklar]** tugmasi. U **yangi xabar** yuboradi (2-taklif):
+  11.7 dagi banklar ro'yxati, valyutasi: juftlikdagi valyuta (`1 mln` da — USD,
+  valyutadan valyutaga — berilgan valyuta).
+- Noaniq summa (`100` → tugmalar) tanlangandan keyin ham xuddi shu javob (bank bloki va
+  tugma bilan) chiqadi.
+- Bank ma'lumoti bo'lmasa, javob bugungidek (bank blokisiz va tugmasiz): hisoblash hech
+  qachon bank kurslari tufayli buzilmasligi kerak.
+
+### Javob namunalari
+
+Hozir 13.12.2026 15:00. Markaziy bank: USD 12 185,77, EUR 13 141,13, RUB 147,22.
+Banklar (yangi): USD — NBU 12 150 / 12 240, Hamkorbank 12 130 / 12 240; EUR — NBU
+13 040 / 13 250; RUB — Hamkorbank 122 / 148 (sotib oladi / sotadi; EUR va RUB soxta).
+Telegram'da `<b>` qalin, `<i>` qiya.
+
+**`100 $`**, uz_latn:
+```
+📥 Siz kiritdingiz: 100 $ → so'm
+
+🏛 Markaziy bank kursi bo'yicha:
+🇺🇿 1 218 577 so'm
+🇪🇺 92,73 € · 🇷🇺 8 277,25 ₽
+
+🏦 Banklarda:
+💰 Sotish: 1 215 000 so'm
+     NBU
+🛒 Olish: 1 224 000 so'm
+     NBU, Hamkorbank
+
+1 USD = 12 185,77 so'm
+Markaziy bank kursi, 13.12.2026
+[ 🏦 Barcha banklar ]
+```
+
+ru:
+```
+📥 Вы ввели: 100 $ → сум
+
+🏛 По курсу ЦБ:
+🇺🇿 1 218 577 сум
+🇪🇺 92,73 € · 🇷🇺 8 277,25 ₽
+
+🏦 В банках:
+💰 Продать: 1 215 000 сум
+     NBU
+🛒 Купить: 1 224 000 сум
+     NBU, Hamkorbank
+
+1 USD = 12 185,77 сум
+Курс Центрального банка, 13.12.2026
+[ 🏦 Все банки ]
+```
+
+**`1 mln`**, uz_latn:
+```
+📥 Siz kiritdingiz: 1 000 000 so'm
+
+🏛 Markaziy bank kursi bo'yicha:
+🇺🇸 82,06 $
+🇪🇺 76,10 €
+🇷🇺 6 792,56 ₽
+
+🏦 Banklarda olsangiz:
+🇺🇸 81,70 $ — NBU, Hamkorbank
+🇪🇺 75,47 € — NBU
+🇷🇺 6 756,76 ₽ — Hamkorbank
+
+Markaziy bank kursi, 13.12.2026
+[ 🏦 Barcha banklar ]
+```
+
+ru:
+```
+📥 Вы ввели: 1 000 000 сум
+
+🏛 По курсу ЦБ:
+🇺🇸 82,06 $
+🇪🇺 76,10 €
+🇷🇺 6 792,56 ₽
+
+🏦 Купить в банках:
+🇺🇸 81,70 $ — NBU, Hamkorbank
+🇪🇺 75,47 € — NBU
+🇷🇺 6 756,76 ₽ — Hamkorbank
+
+Курс Центрального банка, 13.12.2026
+[ 🏦 Все банки ]
+```
+
+**`1 mln necha dollar`** (qo'shimcha, uz_latn; bank bloki):
+```
+🏦 Banklarda:
+🛒 Olish: 81,70 $
+     NBU, Hamkorbank
+💰 Sotish: 82,30 $
+     NBU
+```
+(1 000 000 so'mga 81,70 $ olinadi; 1 000 000 so'm olish uchun 82,30 $ sotish kerak.)
+
+**`100 dollar necha evro`**, uz_latn (1-savoldagi tavsiya bo'yicha: bank bloki yo'q):
+```
+📥 Siz kiritdingiz: 100 $ → €
+
+🏛 Markaziy bank kursi bo'yicha:
+🇪🇺 92,73 €
+🇺🇿 1 218 577 so'm · 🇷🇺 8 277,25 ₽
+
+1 USD = 12 185,77 so'm
+1 EUR = 13 141,13 so'm
+Markaziy bank kursi, 13.12.2026
+[ 🏦 Barcha banklar ]
+```
+
+ru:
+```
+📥 Вы ввели: 100 $ → €
+
+🏛 По курсу ЦБ:
+🇪🇺 92,73 €
+🇺🇿 1 218 577 сум · 🇷🇺 8 277,25 ₽
+
+1 USD = 12 185,77 сум
+1 EUR = 13 141,13 сум
+Курс Центрального банка, 13.12.2026
+[ 🏦 Все банки ]
+```
+
+### Ochiq savollar (foydalanuvchi javob beradi)
+
+1. **Valyutadan valyutaga (`100 dollar necha evro`) bank narxi ko'rsatiladimi?**
+   Kassada bu odatda ikki amal: dollarni so'mga sotish, so'ng so'mga yevro olish. Ikkalasi
+   turli banklarda eng yaxshi bo'lishi mumkin.
+   - **A (tavsiya):** bank bloki yo'q, faqat Markaziy bank natijasi va [🏦 Barcha banklar]
+     tugmasi (yuqoridagi namuna). Sabab: eng oddiy; ikki bank va ikki amalli qator
+     chalkashtiradi.
+   - B: bitta qator: `🏦 Banklarda: 100 $ → 1 215 000 so'm (NBU) → 91,70 € (NBU)`.
+2. **24 soatdan yosh bank kursi bo'lmasa nima chiqadi?** (masalan, dam olish kuni hamma
+   kurs eski)
+   - **Tavsiya:** Markaziy bank natijasi odatdagidek; bank bloki o'rniga bitta qator
+     `🏦 ⚠️ So'nggi 24 soatda yangilangan bank kursi yo'q` va [🏦 Barcha banklar] tugmasi
+     (u eski kurslarni ⚠️ bilan ko'rsatadi). Eski kurs bilan hisoblanmaydi: noto'g'ri
+     raqam berishdan ko'ra "yo'q" degan yaxshi. Umuman ma'lumot bo'lmasa (bot endi ishga
+     tushgan yoki hammasi 3 kundan eski) — bank haqida hech narsa yo'q, javob bugungidek.
+   - `1 mln` da bitta valyutada yangi kurs yo'q bo'lsa, faqat o'sha qator tushib qoladi.
+3. **Javob telefon ekraniga sig'adimi?**
+   - **Tavsiya:** javob ~16 qatordan oshmasin: "Boshqa valyutalarda" bloki bitta qatorga
+     qisqaradi (`🇪🇺 92,73 € · 🇷🇺 8 277,25 ₽`, 1-taklif); bank bloki ko'pi bilan 4 qator;
+     banklar nomi 2 tadan ko'p bo'lsa `+N`; har qator ~32 belgi (11.7 qoidasi, test bilan).
+
+### Mening takliflarim (foydalanuvchi tasdiqlaydi)
+
+1. "Boshqa valyutalarda:" sarlavhasi va alohida qatorlar o'rniga Markaziy bank natijasi
+   ostida bitta qator (3-savolga qarang). Yangi `🏛 Markaziy bank kursi bo'yicha:` sarlavhasi
+   bank natijasidan farqini ko'rsatadi.
+2. [🏦 Barcha banklar] **yangi xabar** yuboradi: hisoblash natijasi o'chib ketmaydi
+   (11.7 dagi valyuta tugmalari esa o'z xabarini tahrirlaydi — u boshqa holat).
+3. `1 mln` (valyuta so'ralmagan) da faqat "olish": so'mi bor odam odatda valyuta oladi;
+   uchala valyuta uchun ikki yo'nalish 6 qator bo'lib, javobni uzaytiradi.
+
+### Kod rejasi
+
+- `bot/services/banks/offers.py` (yangi, toza funksiyalar, Telegram'siz):
+  - `BankOffer(value: Decimal, banks: tuple[str, ...])`;
+  - `sell_currency(amount, board)` = `amount × to_sell` (eng qimmat, `best_to_sell`);
+  - `buy_currency_cost(amount, board)` = `amount × to_buy` (eng arzon, `cheapest_to_buy`);
+  - `buy_with_som(som, board)` = `som / to_buy`; `sell_for_som(som, board)` = `som / to_sell`;
+  - yangi kurs yo'q → `None`.
+- `bot/handlers/converter.py`:
+  - `render_conversion(..., boards=None)`: yangi tartib (CBU sarlavhasi, boshqa valyutalar
+    bitta qatorda, bank bloki); `boards=None` bo'lsa, bank bloki yo'q;
+  - `convert_text` va `on_amount_choice` `bank_rates: BankRatesService | None = None` oladi
+    (aiogram 11.6 dagidek beradi; testlarda berilmasa — bank blokisiz);
+  - bank xizmatidagi xato hisoblashni buzmaydi: logga yoziladi, javob bank blokisiz.
+- `bot/keyboards.py`: `OpenBanks(CallbackData, prefix="banks")` (`banks:USD`),
+  `all_banks_button(code, lang)`.
+- `bot/handlers/banks.py`: `on_open_banks` — yangi xabar: `format_board` +
+  `bank_currency_menu(code)`; har doim `callback.answer()`; soxta valyuta → `old_button`.
+- `locales/*.toml` (4 tilda, kirill qo'lda): `convert.cbu_header`, `convert.banks_header`,
+  `convert.banks_buy_header`, `convert.bank_sell`, `convert.bank_buy`, `convert.bank_names`,
+  `convert.more_banks`, `convert.no_fresh_banks`, `convert.all_banks`; ishlatilmay qolgan
+  `convert.others` olib tashlanadi.
+- `help.text`: "🔄 Hisoblash" qatoriga "banklardagi eng yaxshi narx ham ko'rsatiladi".
+
+### Testlar
+
+- `offers.py`: 4 ta hisob (namunadagi raqamlar bilan), yaxlitlash, tenglik, faqat `FRESH`,
+  yangi kurs yo'q → `None`;
+- yo'nalish: `100 $` → avval sotish; `1 mln necha dollar` → avval olish; `1 mln` → faqat
+  olish, 3 valyuta; valyutadan valyutaga → bank bloki yo'q;
+- `+N` (3 ta teng bank), qator uzunligi ≤ 33, javob ≤ 16 qator;
+- yangi kurs yo'q → bitta ⚠️ qator va tugma; ma'lumot umuman yo'q → bugungi javob, tugmasiz;
+- bank xizmati xato bersa → javob bank blokisiz, xato logda;
+- [🏦 Barcha banklar] → **yangi** xabar (`answer`, `edit_text` emas), to'g'ri valyuta,
+  `callback.answer()`; soxta ma'lumot → `old_button`;
+- noaniq summa tugmasi → bank bloki bilan; namunalar 4 tilda (`test_translated_replies.py`);
+- mavjud hisoblash testlari yangi tartibga moslanadi.
+
+### Qismlar
+
+Har qism oxirida: testlar o'tadi, `[x]`, commit, to'xtab "davom etamizmi?".
+
+- [ ] **12.1 Hisob:** `offers.py` va testlari. Commit: `Add best bank offer calculations`
+- [ ] **12.2 Javob:** `render_conversion` yangi ko'rinishi, matnlar (4 tilda), handler'larga
+      `bank_rates`; testlar. Commit: `Show best bank rates in conversions`
+- [ ] **12.3 Tugma:** [🏦 Barcha banklar] (yangi xabar), noaniq summa tugmasi; testlar.
+      Commit: `Add all banks button to conversions`
+- [ ] **12.4 Yakun:** foydalanuvchi Telegram'da tekshiradi; README (3 tilda), badge;
+      GitHub'ga yuklash (foydalanuvchi bilan). Commit: `Document smart conversion`
+
+---
+
 ## Keyingi sessiya uchun (2026-12-13 holati)
 
 **Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot), 10-bosqich (loglar),
@@ -1220,8 +1462,10 @@ tugmasi, `handlers/banks.py`), 11.8 README (3 tilda) va inglizcha qisqa oy nomi.
 tekshiruv yumshatilgan (2 baravar, ±35%). AllRatesToday'dan voz kechilgan, `.env` da uning
 kaliti yo'q.
 
-**Keyingi qadam: 12-bosqich — bitta "aqlli" hisoblash (bank kurslari bilan).** Hali faqat
-g'oya: boshlashdan oldin batafsil reja yoziladi va foydalanuvchi tasdiqlaydi.
+**Keyingi qadam: 12-bosqich — bitta "aqlli" hisoblash (bank kurslari bilan).** Batafsil
+reja yozildi: yuqoridagi "12-bosqich" bo'limi. Foydalanuvchi javob berishi kerak: 3 ta ochiq
+savol (valyutadan valyutaga, yangi kurs yo'q holati, javob uzunligi) va 3 ta taklif. Javobdan
+keyin reja yangilanadi va 12.1 boshlanadi. Pastdagi dastlabki g'oya tarix uchun qoldirildi.
 
 - Foydalanuvchi summa yozganda (`100 $`, `1 mln necha dollar`) javobda Markaziy bank kursi
   bo'yicha natija bilan **birga eng yaxshi bank kurslari** chiqadi:
@@ -1242,7 +1486,8 @@ g'oya: boshlashdan oldin batafsil reja yoziladi va foydalanuvchi tasdiqlaydi.
     foydalanuvchi uchun oddiyroq bo'lsin — faqat eng yaxshi kurslar va "Barcha banklar".
 - Rejada hal qilinadigan savollar: yangi kurs (24 soatdan yosh) bo'lmasa nima chiqadi
   (faqat Markaziy bank natijasi?); valyutadan valyutaga (`100 $ necha yevro`) hisoblashda
-  bank kurslari ko'rsatiladimi; javob uzunligi telefon ekraniga sig'ishi.
+  bank kurslari ko'rsatiladimi; javob uzunligi telefon ekraniga sig'ishi. → Tavsiyalar bilan
+  "12-bosqich" bo'limida, "Ochiq savollar".
 - Kurs ogohlantirishlari (`alerts`, 3-migratsiya, `run_periodically` dan foydalanadi)
   12-bosqichdan keyinga qoldi; raqami keyin belgilanadi.
 
