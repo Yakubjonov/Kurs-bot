@@ -512,7 +512,8 @@ yo'qolib ketadi.
       **420 passed**
 - [x] README'lar (3 tilda): ishga tushirish bo'limida `LOG_LEVEL`, badge 420
 - [x] Commit: `Make log level configurable`
-- [ ] Foydalanuvchi botni ishga tushirib, terminalda update qatorlari yo'qligini tekshiradi
+- [x] Foydalanuvchi botni ishga tushirib, terminalda update qatorlari yo'qligini tekshirdi
+      (2026-12-13: bot ishlaydi, `is handled` qatorlari chiqmaydi)
 - [x] GitHub'ga yuklash (2026-12-13)
 
 ---
