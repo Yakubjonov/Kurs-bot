@@ -813,8 +813,9 @@ yangilanadi: `alerts` 3-raqamga o'tadi.
 ```sql
 CREATE TABLE banks (
     id    INTEGER PRIMARY KEY,
-    code  TEXT NOT NULL UNIQUE,         -- "hamkorbank" (sources.py dagi code)
-    name  TEXT NOT NULL                 -- "Hamkorbank"
+    code      TEXT NOT NULL UNIQUE,     -- "hamkorbank" (sources.py dagi code)
+    name      TEXT NOT NULL,            -- "Hamkorbank"
+    position  INTEGER                   -- sources.py dagi tartib; NULL: sozlamadan olib tashlangan (11.5)
 );
 
 CREATE TABLE bank_rates (
@@ -834,7 +835,9 @@ CREATE TABLE bank_rates (
   - `sync_banks(BANKS)`: bot ishga tushganda `banks` jadvalini sozlamaga moslaydi (upsert);
   - `save_rates(bank_code, rates, fetched_at)`: bitta bankning kurslarini bitta tranzaksiyada
     yozadi (upsert);
-  - `latest(currency)`: `[(bank, rate, fetched_at), ...]` qaytaradi, `sources.py` dagi tartibda.
+  - `latest(currency)`: `[StoredRate(bank_code, bank_name, rate, fetched_at), ...]`
+    qaytaradi, `sources.py` dagi tartibda (`position` bo'yicha);
+  - `last_fetched()`: `{bank_code: oxirgi fetched_at}` (xizmat "30 daqiqa o'tdimi" deb so'raydi).
 - **Sayt ishlamasa, oxirgi saqlangan kurs ishlatiladi:** bazadagi yozuv o'chirilmaydi,
   faqat yangisi kelganda yangilanadi. Bu bot qayta ishga tushganda ham saqlanib qoladi.
   Eskirganlik qoidasi (24 soat / 3 kun) bankning o'z vaqtiga qarab hisoblanadi.
@@ -1074,8 +1077,16 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
     (faqat bankning rasmiy manzili, telefonlari, litsenziyasi); `bankuz_no_table.html` (qo'lda);
   - soxta server `tests/http_server.py` ga ko'chirildi (ikkala test fayli ishlatadi);
     32 ta yangi test; **523 passed**
-- [ ] **11.5 Baza:** 2-migratsiya, `bot/db/banks.py`, `database.py` izohi;
+- [x] **11.5 Baza:** 2-migratsiya, `bot/db/banks.py`, `database.py` izohi;
       `test_database.py` va `test_bank_repository.py`. Commit: `Add banks and bank_rates tables`
+  - `banks` jadvaliga rejada bo'lmagan `position` ustuni qo'shildi: tartib sozlamadan
+    keladi; olib tashlangan bank yashiriladi, lekin kurslari o'chirilmaydi;
+  - `BankRepository`: `sync_banks`, `save_rates` (upsert, bitta tranzaksiya, javobda
+    bo'lmagan valyutaning eski kursi qoladi), `latest`, `last_fetched`;
+  - vaqtlar soniyagacha ISO matn (bankniki `+05:00`, bizniki UTC): `MAX(fetched_at)` matn
+    sifatida to'g'ri solishtiriladi; vaqt mintaqasisiz vaqt rad etiladi;
+  - `test_database.py`: versiya 2; 1-versiyali bazadan yangilanish (tillar saqlanadi);
+    `test_bank_repository.py`: 15 ta test; **539 passed**
 - [ ] **11.6 Xizmat va fon vazifasi:** `service.py` (`refresh_due`: 30 daqiqa, xato pauzasi,
       CBU tekshiruvi; `get`: eskirganlik, eng yaxshi kurs), `scheduler.py`
       (`run_periodically`), `main.py` da ishga tushirish va to'g'ri to'xtatish,

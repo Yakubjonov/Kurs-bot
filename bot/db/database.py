@@ -25,9 +25,27 @@ MIGRATIONS: list[str] = [
         updated_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     """,
+    # 2 (11-bosqich): tijorat banklari va ularning oxirgi kassa kurslari
+    """
+    CREATE TABLE banks (
+        id        INTEGER PRIMARY KEY,
+        code      TEXT    NOT NULL UNIQUE,         -- "hamkorbank" (sources.py dagi code)
+        name      TEXT    NOT NULL,                -- "Hamkorbank"
+        position  INTEGER                          -- sources.py dagi tartib; NULL: olib tashlangan
+    );
+
+    CREATE TABLE bank_rates (
+        bank_id          INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+        currency         TEXT    NOT NULL,         -- USD | EUR | RUB
+        buy              TEXT    NOT NULL,         -- Decimal matn ko'rinishida: "12130"
+        sell             TEXT    NOT NULL,
+        bank_updated_at  TEXT    NOT NULL,         -- bankning o'z vaqti, ISO: 2026-12-13T14:31:00+05:00
+        fetched_at       TEXT    NOT NULL,         -- biz olgan vaqt, ISO, UTC
+        PRIMARY KEY (bank_id, currency)            -- bank + valyuta uchun faqat oxirgi kurs
+    );
+    """,
     # Kelajakda (namuna):
-    # 2: alerts(id, user_id REFERENCES users(id), currency, direction, threshold TEXT, ...)
-    # 3: banks(id, code, name) va bank_rates(bank_id, currency, buy TEXT, sell TEXT, ...)
+    # 3: alerts(id, user_id REFERENCES users(id), currency, direction, threshold TEXT, ...)
 ]
 
 

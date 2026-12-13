@@ -27,8 +27,8 @@ def test_creates_folder_file_and_schema(tmp_path: Path) -> None:
     async def scenario() -> None:
         db = await Database.connect(path)
         try:
-            assert await db.version() == len(database.MIGRATIONS) == 1
-            assert "users" in await _tables(db)
+            assert await db.version() == len(database.MIGRATIONS) == 2
+            assert {"users", "banks", "bank_rates"} <= await _tables(db)
         finally:
             await db.close()
 
@@ -52,19 +52,20 @@ def test_failed_migration_leaves_no_half_changes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Xato bergan migratsiya to'liq bekor qilinadi, versiya oshmaydi."""
+    good = len(database.MIGRATIONS)   # to'g'ri migratsiyalar soni (buzilgani qo'shilishidan oldin)
     broken = database.MIGRATIONS + [
         "CREATE TABLE half_done (id INTEGER); THIS IS NOT SQL;"
     ]
     monkeypatch.setattr(database, "MIGRATIONS", broken)
 
     async def scenario() -> None:
-        with pytest.raises(DatabaseError, match="2-migratsiya"):
+        with pytest.raises(DatabaseError, match=f"{good + 1}-migratsiya"):
             await Database.connect(tmp_path / "k.db")
 
-        monkeypatch.setattr(database, "MIGRATIONS", broken[:1])
+        monkeypatch.setattr(database, "MIGRATIONS", broken[:good])
         db = await Database.connect(tmp_path / "k.db")
         try:
-            assert await db.version() == 1
+            assert await db.version() == good
             assert "half_done" not in await _tables(db)
         finally:
             await db.close()
@@ -155,10 +156,39 @@ def test_language_survives_bot_restart(tmp_path: Path) -> None:
     async def second_run() -> None:
         db = await Database.connect(path)  # migratsiya qayta ishlaydi, lekin hech narsa qilmaydi
         try:
-            assert await db.version() == 1
+            assert await db.version() == len(database.MIGRATIONS)
             assert await UserRepository(db).get_language(USER) == "en"
         finally:
             await db.close()
 
     asyncio.run(first_run())
     asyncio.run(second_run())
+
+
+def test_upgrade_from_version_1_keeps_users(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """v1.1 dagi baza (faqat `users`) 2-migratsiyagacha yangilanadi, tillar saqlanadi."""
+    path = tmp_path / "kursbot.db"
+    all_migrations = database.MIGRATIONS
+
+    async def old_bot() -> None:
+        monkeypatch.setattr(database, "MIGRATIONS", all_migrations[:1])
+        db = await Database.connect(path)
+        await UserRepository(db).set_language(USER, "uz_cyrl")
+        assert await db.version() == 1
+        assert "banks" not in await _tables(db)
+        await db.close()
+
+    async def new_bot() -> None:
+        monkeypatch.setattr(database, "MIGRATIONS", all_migrations)
+        db = await Database.connect(path)
+        try:
+            assert await db.version() == 2
+            assert {"banks", "bank_rates"} <= await _tables(db)
+            assert await UserRepository(db).get_language(USER) == "uz_cyrl"
+        finally:
+            await db.close()
+
+    asyncio.run(old_bot())
+    asyncio.run(new_bot())
