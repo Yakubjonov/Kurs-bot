@@ -1511,8 +1511,20 @@ Har qism oxirida: testlar o'tadi, `[x]`, commit, to'xtab "davom etamizmi?".
       (uzun fe'lli qator bo'sh joydan bo'linadi, raqam ichidan emas);
     - qator uzunligi testi: bank blokida istisno yo'q (≤ 33, chekinish sanalmaydi);
       `wrap_line` testlari, ruscha `Чтобы получить ..., продайте:` testi; **679 passed**
-- [ ] **12.3 Tugma:** [🏦 Barcha banklar] (yangi xabar), noaniq summa tugmasi; testlar.
+- [x] **12.3 Tugma:** [🏦 Barcha banklar] (yangi xabar), noaniq summa tugmasi; testlar.
       Commit: `Add all banks button to conversions`
+  - `keyboards.py`: `OpenBanks` (`banks:USD`; 11.7 dagi `bank:USD` bilan adashmaydi),
+    `all_banks_button(code, lang)`; matn `convert.all_banks` (4 tilda);
+  - `converter.py`: `build_result` endi `(matn, tugma)` qaytaradi; `banks_currency` — juftlikdagi
+    valyuta (`100 $` → USD, `1 mln necha evro` → EUR, `100 € necha dollar` → EUR, `1 mln` → USD);
+    `banks_markup` — tugma bank ma'lumoti bo'lsa (eskirgan bo'lsa ham), valyutadan valyutaga ham;
+    ma'lumot yo'q / bank xizmati xatosi / Markaziy bank kursi olinmadi → tugmasiz;
+    noaniq summa tanlanganda tanlov tugmalari o'rniga [🏦 Barcha banklar] (yoki tugmasiz);
+  - `banks.py`: `on_open_banks` — **yangi xabar** (`answer`): 11.7 ro'yxati va valyuta
+    tugmalari; `callback.answer()`; soxta valyuta yoki xabarsiz tugma → `old_button`;
+  - `test_all_banks_button.py`: 31 ta test (valyuta tanlovi, qachon chiqadi/chiqmaydi,
+    4 til, yangi xabar, soxta ma'lumot, prefikslar, Dispatcher orqali to'liq oqim); **710 passed**
+  - qoldi (12.4 ga): `help.text` ga "banklardagi eng yaxshi narx ham" qatori.
 - [ ] **12.4 Yakun:** foydalanuvchi Telegram'da tekshiradi; README (3 tilda), badge;
       GitHub'ga yuklash (foydalanuvchi bilan). Commit: `Document smart conversion`
 

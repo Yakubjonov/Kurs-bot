@@ -80,6 +80,20 @@ def bank_currency_menu(selected: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[buttons])
 
 
+class OpenBanks(CallbackData, prefix="banks"):
+    """Hisoblash javobidagi [🏦 Barcha banklar] tugmasi: "banks:USD" (12.3)."""
+
+    code: str
+
+
+def all_banks_button(code: str, lang: str = DEFAULT_LANGUAGE) -> InlineKeyboardMarkup:
+    """Bitta tugma: shu valyuta bo'yicha banklar ro'yxati yangi xabarda ochiladi."""
+    button = InlineKeyboardButton(
+        text=t(lang, "convert.all_banks"), callback_data=OpenBanks(code=code).pack()
+    )
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])
+
+
 class AmountChoice(CallbackData, prefix="amt"):
     """Noaniq summa tugmasining yashirin ma'lumoti: "amt:100000.00:UZS:USD"."""
 

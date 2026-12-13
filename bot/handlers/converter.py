@@ -6,11 +6,11 @@ from decimal import Decimal, InvalidOperation
 
 from aiogram import F, Router, html
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 
 from bot.filters import MenuButton
 from bot.i18n import DEFAULT_LANGUAGE, t
-from bot.keyboards import AmountChoice, amount_choice_menu
+from bot.keyboards import AmountChoice, all_banks_button, amount_choice_menu
 from bot.services.banks.offers import (
     BankOffer,
     buy_currency_cost,
@@ -286,22 +286,45 @@ async def load_boards(bank_rates: BankRatesService | None) -> dict[str, BankBoar
         return {}
 
 
+def banks_currency(source: str, target: str | None) -> str:
+    """[🏦 Barcha banklar] qaysi valyutani ochadi: juftlikdagi valyuta.
+
+    "100 $" → USD; "1 mln necha evro" → EUR; "100 € necha dollar" → EUR (berilgani);
+    "1 mln" (valyuta so'ralmagan) → USD.
+    """
+    if source != UZS:
+        return source
+    if target is not None and target != UZS:
+        return target
+    return USD
+
+
+def banks_markup(
+    source: str, target: str | None, boards: dict[str, BankBoard], lang: str
+) -> InlineKeyboardMarkup | None:
+    """Tugma faqat bank ma'lumoti bor bo'lsa (eskirgan bo'lsa ham); yo'q bo'lsa — None."""
+    if not any(_has_rates(board) for board in boards.values()):
+        return None
+    return all_banks_button(banks_currency(source, target), lang)
+
+
 async def build_result(
     amount: Decimal,
     source: str,
     target: str | None,
     lang: str = DEFAULT_LANGUAGE,
     bank_rates: BankRatesService | None = None,
-) -> str:
-    """Kurslarni olib, hisoblash natijasini qaytaradi."""
+) -> tuple[str, InlineKeyboardMarkup | None]:
+    """Kurslarni olib, hisoblash natijasi va [🏦 Barcha banklar] tugmasini qaytaradi."""
     try:
         rates = await fetch_rates()
     except CbuApiError:
         logger.exception("Kurslarni olib bo'lmadi")
         entered = _entered(f"<b>{describe(amount, source, lang)}</b>", lang)
-        return f"{entered}\n\n{t(lang, 'common.rates_unavailable')}"
+        return f"{entered}\n\n{t(lang, 'common.rates_unavailable')}", None
     boards = await load_boards(bank_rates)
-    return render_conversion(amount, source, target, rates, lang, boards)
+    text = render_conversion(amount, source, target, rates, lang, boards)
+    return text, banks_markup(source, target, boards, lang)
 
 
 # --- Handler'lar -------------------------------------------------------------
@@ -336,9 +359,10 @@ async def convert_text(
         )
         return
 
-    await message.answer(
-        await build_result(parsed.amount, parsed.currency or UZS, parsed.target, lang, bank_rates)
+    text, markup = await build_result(
+        parsed.amount, parsed.currency or UZS, parsed.target, lang, bank_rates
     )
+    await message.answer(text, reply_markup=markup)
 
 
 @router.callback_query(AmountChoice.filter())
@@ -369,10 +393,11 @@ async def on_amount_choice(
     target = callback_data.target or None
     if target == callback_data.currency:
         target = None
-    text = await build_result(amount, callback_data.currency, target, lang, bank_rates)
+    text, markup = await build_result(amount, callback_data.currency, target, lang, bank_rates)
     if isinstance(callback.message, Message):
         try:
-            await callback.message.edit_text(text)
+            # Tanlov tugmalari o'rniga [🏦 Barcha banklar] (ma'lumot bo'lmasa — tugmasiz)
+            await callback.message.edit_text(text, reply_markup=markup)
         except TelegramBadRequest as error:
             # Tugma ikki marta tez bosilsa, matn allaqachon shu: bu xato emas
             if "message is not modified" not in str(error):

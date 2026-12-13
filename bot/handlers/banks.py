@@ -1,4 +1,5 @@
-"""Bank kurslari: "🏦 Banklar" tugmasi va valyuta tugmalari (11.7).
+"""Bank kurslari: "🏦 Banklar" tugmasi, valyuta tugmalari (11.7) va hisoblash javobidagi
+[🏦 Barcha banklar] (12.3).
 
 Kurslar bazadan o'qiladi (BankRatesService.get): internetga murojaat yo'q, javob darhol.
 Narxlar foydalanuvchi nuqtai nazaridan: "Olish" / "Sotish" (service.customer_prices).
@@ -13,7 +14,7 @@ from aiogram.types import CallbackQuery, LinkPreviewOptions, Message
 
 from bot.filters import MenuButton
 from bot.i18n import DEFAULT_LANGUAGE, t
-from bot.keyboards import BankCurrency, bank_currency_menu
+from bot.keyboards import BankCurrency, OpenBanks, bank_currency_menu
 from bot.services.banks.base import TASHKENT, Freshness
 from bot.services.banks.service import BankBoard, BankQuote, BankRatesService
 from bot.services.cbu_api import CURRENCIES, cached_rates
@@ -116,6 +117,28 @@ async def show_banks(
     await message.answer(
         await build_reply(bank_rates, DEFAULT_CURRENCY, lang),
         reply_markup=bank_currency_menu(DEFAULT_CURRENCY),
+        link_preview_options=NO_PREVIEW,
+    )
+
+
+@router.callback_query(OpenBanks.filter())
+async def on_open_banks(
+    callback: CallbackQuery,
+    callback_data: OpenBanks,
+    bank_rates: BankRatesService,
+    lang: str = DEFAULT_LANGUAGE,
+) -> None:
+    """Hisoblash javobidagi [🏦 Barcha banklar] (12.3): banklar ro'yxati **yangi xabarda**,
+    hisoblash natijasi o'chib ketmaydi. Valyutani keyin shu xabarda almashtirish mumkin."""
+    code = callback_data.code
+    if code not in CURRENCIES or not isinstance(callback.message, Message):
+        await callback.answer(t(lang, "common.old_button"), show_alert=True)
+        return
+
+    await callback.answer()
+    await callback.message.answer(
+        await build_reply(bank_rates, code, lang),
+        reply_markup=bank_currency_menu(code),
         link_preview_options=NO_PREVIEW,
     )
 
