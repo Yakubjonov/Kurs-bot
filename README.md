@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14"></a>
   <a href="https://docs.aiogram.dev/"><img src="https://img.shields.io/badge/aiogram-3.34-2CA5E0?logo=telegram&logoColor=white" alt="aiogram 3.34"></a>
-  <img src="https://img.shields.io/badge/tests-622%20passed-brightgreen?logo=pytest&logoColor=white" alt="622 ta test">
+  <img src="https://img.shields.io/badge/tests-713%20passed-brightgreen?logo=pytest&logoColor=white" alt="713 ta test">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT litsenziyasi"></a>
 </p>
 
@@ -43,7 +43,8 @@ Bot odam yozganidek yozilgan summani tushunadi: `100 ming necha dollar`, `100 м
 - **💵 Kurslar**: USD, EUR va RUB ning bugungi rasmiy kursi va kechagiga nisbatan o'zgarishi
 - **🏦 Banklar**: banklarning kassadagi dollar, yevro va rubl kurslari: qayerda arzon olish va
   qimmat sotish mumkin ([pastga qarang](#-banklar))
-- **🔄 Hisoblash**: so'm ↔ dollar, yevro, rubl, shuningdek valyutadan valyutaga
+- **🔄 Hisoblash**: so'm ↔ dollar, yevro, rubl, shuningdek valyutadan valyutaga; javobda
+  banklardagi eng yaxshi narx va [🏦 Barcha banklar] tugmasi ([pastga qarang](#-hisoblash))
 - **4 til**: birinchi `/start` da til so'raladi, keyin `/til`, `/language` yoki
   "🌐 Til" tugmasi bilan o'zgartiriladi. Tanlov bazada saqlanadi
 - **Turli yozuvlarni tushunadi**: `100000`, `100 000`, `100.000`, `100,000`, `100 ming`,
@@ -71,29 +72,53 @@ Bot odam yozganidek yozilgan summani tushunadi: `100 ming necha dollar`, `100 м
 Foydalanuvchi tilni o'zgartirgandan keyin eski menyudagi tugmani bossa ham, bot uni taniydi
 va yangi tilda javob beradi. Til hali tanlanmagan bo'lsa, Telegram ilovasi tili olinadi.
 
-## Namuna
+## 🔄 Hisoblash
 
 ```
-👤 100 ming necha dollar
+👤 100 $
 
-🤖 📥 Siz kiritdingiz: 100 000 so'm → $
+🤖 📥 Siz kiritdingiz: 100 $ → so'm
 
-   🇺🇸 8,23 $
+   🏛 Markaziy bank kursi bo'yicha:
+   🇺🇿 1 218 577 so'm
+   🇪🇺 92,73 € · 🇷🇺 8 277,25 ₽
 
-   Boshqa valyutalarda:
-   🇪🇺 7,58 €
-   🇷🇺 678,10 ₽
+   🏦 Banklarda:
+   💰 100 $ sotsangiz, olasiz:
+        1 215 000 so'm — NBU
+   🛒 100 $ olish uchun to'laysiz:
+        1 224 000 so'm — NBU, Hamkorbank
 
-   1 USD = 12 147,71 so'm
-   Markaziy bank kursi, 11.12.2026
+   1 USD = 12 185,77 so'm
+   Markaziy bank kursi, 13.12.2026
+   [ 🏦 Barcha banklar ]
 ```
+
+- **🏛 Markaziy bank kursi bo'yicha**: asosiy natija qalin, qolgan valyutalar bitta qatorda.
+- **🏦 Banklarda**: banklardagi eng yaxshi narx (faqat so'nggi 24 soatda yangilangan
+  kurslardan). Fe'l aniq yoziladi: kim nima beradi va nima oladi.
+  - summa valyutada (`100 $`): avval sotsangiz qancha so'm olasiz (eng qimmat sotib oluvchi
+    bank), keyin shuncha valyuta olish uchun qancha to'laysiz (eng arzon sotuvchi bank);
+  - summa so'mda va valyuta so'ralgan (`1 mln necha dollar`): avval shu so'mga qancha valyuta
+    olasiz, keyin teskarisi;
+  - faqat so'm (`1 mln`): uchala valyuta uchun olish narxi, bittadan qator;
+  - valyutadan valyutaga (`100 dollar necha evro`): bank bloki yo'q (kassada bu ikki amal).
+
+  Narx bir xil bo'lsa, banklar vergul bilan yoziladi, 2 tadan ko'p bo'lsa `+N`. Yangi kurs
+  bo'lmasa — bitta ⚠️ qator (eski kurs bilan hisoblanmaydi); bank ma'lumoti umuman bo'lmasa,
+  javob faqat Markaziy bank kursi bo'yicha. Qatorlar telefon ekraniga sig'adi (≤ 33 belgi,
+  test bilan): raqam fe'lning keyingi qatorida, uzun qator so'zlar orasidan bo'linadi.
+- **[🏦 Barcha banklar]**: shu valyuta bo'yicha [banklar ro'yxatini](#-banklar) **yangi
+  xabarda** ochadi. Hisoblash natijasi joyida qoladi, tugmaning o'zi olib tashlanadi (ikki
+  marta bosilsa ikkinchi ro'yxat kelmaydi).
 
 ```
 👤 100 минг неча доллар
 
 🤖 📥 Сиз киритдингиз: 100 000 сўм → $
 
-   🇺🇸 8,23 $
+   🏛 Марказий банк курси бўйича:
+   🇺🇸 8,21 $
    ...
 ```
 
@@ -165,7 +190,7 @@ bilan almashtiriladi: yangi xabar kelmaydi, shu xabar yangilanadi.
 - **[aiosqlite](https://github.com/omnilib/aiosqlite)**: SQLite bazasi (foydalanuvchi tili, bank kurslari)
 - **[rapidfuzz](https://github.com/rapidfuzz/RapidFuzz)**: imlo xatolariga chidamli so'z qidirish
 - **TOML** (`tomllib`): tarjima fayllari
-- **pytest**: 622 ta test
+- **pytest**: 713 ta test
 - **python-dotenv**: tokenni `.env` faylidan o'qish
 
 ## Loyiha tuzilmasi
@@ -206,6 +231,7 @@ Kurs-bot/
 │   │       ├── sources.py   #   banklar ro'yxati (qaysi bank, qayerdan)
 │   │       ├── bankuz.py    #   bank.uz sahifalari (Crawl-delay bilan)
 │   │       ├── open_data.py #   banklarning ochiq ma'lumotlari (JSON)
+│   │       ├── offers.py    #   eng yaxshi bank narxi bilan hisoblash
 │   │       └── service.py   #   yangilash (fon vazifasi) va o'qish (bot)
 │   └── utils/
 │       ├── parser.py        # summani "o'qish" (asosiy mantiq)

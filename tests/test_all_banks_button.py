@@ -1,7 +1,8 @@
 """12.3: hisoblash javobidagi [🏦 Barcha banklar] tugmasi.
 
 Tugma bank ma'lumoti bor bo'lsa chiqadi (eskirgan bo'lsa ham); bosilganda banklar
-ro'yxati **yangi xabarda** ochiladi (hisoblash natijasi o'chib ketmaydi).
+ro'yxati **yangi xabarda** ochiladi (hisoblash natijasi o'chib ketmaydi), tugmaning o'zi
+hisoblash xabaridan olib tashlanadi (ikki marta bosilsa ikkinchi ro'yxat kelmaydi).
 """
 
 import asyncio
@@ -10,6 +11,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery, Chat, Message, Update, User
 
 from bot.handlers import banks, converter
@@ -35,9 +37,11 @@ def _callback(data: str) -> CallbackQuery:
 
 @pytest.fixture
 def sent(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
-    mocks = {"answer": AsyncMock(), "edit_text": AsyncMock(), "callback_answer": AsyncMock()}
+    mocks = {"answer": AsyncMock(), "edit_text": AsyncMock(), "edit_reply_markup": AsyncMock(),
+             "callback_answer": AsyncMock()}
     monkeypatch.setattr(Message, "answer", mocks["answer"])
     monkeypatch.setattr(Message, "edit_text", mocks["edit_text"])
+    monkeypatch.setattr(Message, "edit_reply_markup", mocks["edit_reply_markup"])
     monkeypatch.setattr(CallbackQuery, "answer", mocks["callback_answer"])
     monkeypatch.setattr(banks, "cbu_rate_for", lambda currency: None)
 
@@ -157,6 +161,38 @@ def test_button_sends_new_message(sent: dict[str, AsyncMock]) -> None:
     assert call.kwargs["link_preview_options"].is_disabled is True
 
 
+def test_button_is_removed_from_conversion_message(sent: dict[str, AsyncMock]) -> None:
+    """Tugma olinadi, matn o'zgarmaydi; avval tugma olinadi, keyin ro'yxat yuboriladi."""
+    order = []
+    sent["edit_reply_markup"].side_effect = lambda **kwargs: order.append("remove")
+    sent["answer"].side_effect = lambda *args, **kwargs: order.append("send")
+    data = OpenBanks(code="USD")
+    asyncio.run(banks.on_open_banks(_callback(data.pack()), data, make_service(SAMPLE)))
+    sent["edit_reply_markup"].assert_awaited_once_with(reply_markup=None)
+    sent["edit_text"].assert_not_called()                # hisoblash matni o'zgarmaydi
+    assert order == ["remove", "send"]
+
+
+def test_second_click_sends_nothing(sent: dict[str, AsyncMock]) -> None:
+    """Ikki marta bosildi: tugma allaqachon olingan ("not modified") — ikkinchi ro'yxat yo'q."""
+    sent["edit_reply_markup"].side_effect = TelegramBadRequest(
+        method=None, message="Bad Request: message is not modified")
+    data = OpenBanks(code="USD")
+    asyncio.run(banks.on_open_banks(_callback(data.pack()), data, make_service(SAMPLE)))
+    sent["callback_answer"].assert_awaited_once_with()   # soat belgisi baribir yo'qoladi
+    sent["answer"].assert_not_called()
+
+
+def test_list_is_sent_even_if_button_cannot_be_removed(sent: dict[str, AsyncMock], caplog) -> None:
+    """Masalan, xabar 48 soatdan eski: tugma qoladi, lekin ro'yxat baribir keladi."""
+    sent["edit_reply_markup"].side_effect = TelegramBadRequest(
+        method=None, message="Bad Request: message can't be edited")
+    data = OpenBanks(code="USD")
+    asyncio.run(banks.on_open_banks(_callback(data.pack()), data, make_service(SAMPLE)))
+    assert sent["answer"].call_args.args[0].startswith("<b>🏦 Banklarda dollar kursi</b>")
+    assert "tugmani olib bo'lmadi" in caplog.text
+
+
 @pytest.mark.parametrize("code", ["GBP", "UZS", ""])
 def test_forged_currency_is_rejected(sent: dict[str, AsyncMock], code: str) -> None:
     data = OpenBanks(code=code)
@@ -189,4 +225,5 @@ def test_full_flow_button_reaches_open_banks(sent: dict[str, AsyncMock], tmp_pat
     _feed(update, "ru", tmp_path, make_service(SAMPLE))
     sent["callback_answer"].assert_awaited_once_with()
     sent["edit_text"].assert_not_called()
+    sent["edit_reply_markup"].assert_awaited_once_with(reply_markup=None)
     assert sent["answer"].call_args.args[0].startswith("<b>🏦 Курс доллара в банках</b>")

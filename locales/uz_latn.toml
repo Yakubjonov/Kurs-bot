@@ -43,6 +43,7 @@ text = """<b>ℹ️ Yordam</b>
 • <code>100 000</code> — so'mni dollar, yevro va rublga
 • <code>100 $</code> yoki <code>50 евро</code> — valyutani so'mga
 • <code>100 ming necha dollar</code> — kerakli valyutada
+Javobda Markaziy bank kursi bo'yicha natija va banklardagi eng yaxshi narx ko'rsatiladi.
 
 <b>{language}</b> — tilni o'zgartirish (/til)
 

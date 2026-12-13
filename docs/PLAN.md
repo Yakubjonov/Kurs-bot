@@ -1211,8 +1211,9 @@ Kirill matnlar qo'lda yoziladi (ў, қ, ғ, ҳ; `рубль`, qo'shimcha bilan `
 
 ## 12-bosqich: "aqlli" hisoblash (bank kurslari bilan)
 
-> **Holat (2026-12-13):** reja tasdiqlandi (savollarga javoblar va takliflar — pastda,
-> "Qarorlar (12-bosqich rejasi)"). Bank qatorlarida fe'l aniq yoziladi (foydalanuvchi tuzatishi).
+> **Holat (2026-12-13): 12-bosqich tugadi** (12.1–12.4, GitHub'da). Reja va qarorlar pastda,
+> "Qarorlar (12-bosqich rejasi)". Bank qatorlarida fe'l aniq; raqam fe'lning keyingi qatorida;
+> [🏦 Barcha banklar] yangi xabar ochadi va o'zi olib tashlanadi.
 
 **Maqsad:** foydalanuvchi summa yozganda bitta javobda ham Markaziy bank kursi bo'yicha
 natija, ham **banklardagi eng yaxshi narx** ko'rinadi. Asosiy qoida: foydalanuvchi uchun
@@ -1524,50 +1525,37 @@ Har qism oxirida: testlar o'tadi, `[x]`, commit, to'xtab "davom etamizmi?".
     tugmalari; `callback.answer()`; soxta valyuta yoki xabarsiz tugma → `old_button`;
   - `test_all_banks_button.py`: 31 ta test (valyuta tanlovi, qachon chiqadi/chiqmaydi,
     4 til, yangi xabar, soxta ma'lumot, prefikslar, Dispatcher orqali to'liq oqim); **710 passed**
-  - qoldi (12.4 ga): `help.text` ga "banklardagi eng yaxshi narx ham" qatori.
-- [ ] **12.4 Yakun:** foydalanuvchi Telegram'da tekshiradi; README (3 tilda), badge;
-      GitHub'ga yuklash (foydalanuvchi bilan). Commit: `Document smart conversion`
+  - [x] **Tuzatish (foydalanuvchi Telegram'da tekshirgach):** tugma bosilgach hisoblash
+    xabaridan olib tashlanadi (`edit_reply_markup(reply_markup=None)`), matn o'zgarmaydi:
+    chat toza, ikki marta bosilsa ikkinchi ro'yxat kelmaydi (Telegram "message is not
+    modified" deydi — bu takroriy bosish belgisi). Tugmani boshqa sabab bilan olib bo'lmasa
+    (masalan, xabar 48 soatdan eski) — logda ogohlantirish, ro'yxat baribir yuboriladi.
+    3 ta test (tartib: avval tugma olinadi, keyin ro'yxat; takroriy bosish; boshqa xato).
+    12.4 commitiga kirdi.
+- [x] **12.4 Yakun:** foydalanuvchi Telegram'da tekshirdi ("ishlayapti"); yordam matni,
+      README (3 tilda), badge; GitHub'ga yuklandi. Commit: `Document smart conversion`
+  - `help.text` (4 tilda): "javobda Markaziy bank kursi bo'yicha natija va banklardagi eng
+    yaxshi narx ko'rsatiladi";
+  - README (3 tilda): "Namuna" → "🔄 Hisoblash" bo'limi (`100 $` ning yangi ko'rinishi, bank
+    bloki qoidalari, [🏦 Barcha banklar]); "Imkoniyatlar" da havola; tuzilmada `offers.py`;
+    badge va "Texnologiyalar" da **713** test;
+  - **713 passed**
 
 ---
 
 ## Keyingi sessiya uchun (2026-12-13 holati)
 
 **Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot), 10-bosqich (loglar),
-**11-bosqich (bank kurslari)** — hammasi GitHub'da. Testlar: **622 passed**.
-11-bosqich: 11.0 tadqiqot, 11.1 reja, 11.2 asos (`base.py`, `sources.py`), 11.3
-`open_data.py`, 11.4 `bankuz.py`, 11.5 baza (2-migratsiya, `bot/db/banks.py`), 11.6 xizmat
-va fon vazifasi (`service.py`, `scheduler.py`, `main.py`), 11.7 bot ko'rinishi ("🏦 Banklar"
-tugmasi, `handlers/banks.py`), 11.8 README (3 tilda) va inglizcha qisqa oy nomi. Mantiqiy
-tekshiruv yumshatilgan (2 baravar, ±35%). AllRatesToday'dan voz kechilgan, `.env` da uning
-kaliti yo'q.
+11-bosqich (bank kurslari), **12-bosqich ("aqlli" hisoblash)** — hammasi GitHub'da.
+Testlar: **713 passed**.
+- 11-bosqich: bank kurslari bazada (fon vazifasi har 5 daqiqada), "🏦 Banklar" tugmasi;
+  AllRatesToday'dan voz kechilgan, `.env` da uning kaliti yo'q.
+- 12-bosqich: hisoblash javobida banklardagi eng yaxshi narx (`offers.py`, `converter.py`
+  dagi `_bank_block`, `wrap_line`), [🏦 Barcha banklar] tugmasi (`OpenBanks`,
+  `handlers/banks.py` dagi `on_open_banks`); qarorlar "12-bosqich" bo'limida.
 
-**Keyingi qadam: 12-bosqich — bitta "aqlli" hisoblash (bank kurslari bilan).** Batafsil
-reja yozildi va tasdiqlandi: yuqoridagi "12-bosqich" bo'limi (qarorlar, fe'lli matnlar,
-qismlar 12.1–12.4). Pastdagi dastlabki g'oya tarix uchun qoldirildi.
-
-- Foydalanuvchi summa yozganda (`100 $`, `1 mln necha dollar`) javobda Markaziy bank kursi
-  bo'yicha natija bilan **birga eng yaxshi bank kurslari** chiqadi:
-  - valyuta **olish** kerak bo'lsa (so'm → valyuta): eng arzon olish mumkin bo'lgan bank(lar)
-    va shu kursda qancha valyuta olinishi;
-  - valyutani **sotish** kerak bo'lsa (valyuta → so'm): eng qimmat sotish mumkin bo'lgan
-    bank(lar) va qancha so'm olinishi;
-  - **teskari hisoblash** ham: "100 $ olish uchun qancha so'm kerak" va "1 mln so'mga
-    qancha dollar".
-- Natija ostida **[🏦 Barcha banklar]** tugmasi: shu valyuta bo'yicha 11.7 dagi banklar
-  ro'yxatini ochadi.
-- Mavjud qismlardan foydalaniladi: `customer_prices` (olish/sotish bitta joyda),
-  `BankRatesService.get` (faqat 24 soatdan yosh kurslardan eng yaxshisi), `converter.py`
-  va `parser.py` (summani o'qish).
-- **Qarorlar (foydalanuvchi):**
-  - bank logotiplari qo'yilmaydi;
-  - alohida bank ichidagi hisoblash (masalan, "NBU da 100 $ qancha") qilinmaydi:
-    foydalanuvchi uchun oddiyroq bo'lsin — faqat eng yaxshi kurslar va "Barcha banklar".
-- Rejada hal qilinadigan savollar: yangi kurs (24 soatdan yosh) bo'lmasa nima chiqadi
-  (faqat Markaziy bank natijasi?); valyutadan valyutaga (`100 $ necha yevro`) hisoblashda
-  bank kurslari ko'rsatiladimi; javob uzunligi telefon ekraniga sig'ishi. → Tavsiyalar bilan
-  "12-bosqich" bo'limida, "Ochiq savollar".
-- Kurs ogohlantirishlari (`alerts`, 3-migratsiya, `run_periodically` dan foydalanadi)
-  12-bosqichdan keyinga qoldi; raqami keyin belgilanadi.
+**Keyingi qadam:** foydalanuvchi bilan tanlanadi. Nomzod: kurs ogohlantirishlari (`alerts`,
+3-migratsiya, `run_periodically` dan foydalanadi); raqami keyin belgilanadi.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
 - `[format] months` = `январь февраль ... декабрь` (`ь` bilan) — 101-qator;

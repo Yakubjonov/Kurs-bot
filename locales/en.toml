@@ -41,6 +41,7 @@ text = """<b>ℹ️ Help</b>
 • <code>100 000</code> — UZS to dollars, euros and roubles
 • <code>100 $</code> or <code>50 euro</code> — a currency to UZS
 • <code>how much is 100k UZS in dollars</code> — into the currency you need
+The reply shows the Central Bank result and the best price at banks.
 
 <b>{language}</b> — change the language (/language)
 

@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14"></a>
   <a href="https://docs.aiogram.dev/"><img src="https://img.shields.io/badge/aiogram-3.34-2CA5E0?logo=telegram&logoColor=white" alt="aiogram 3.34"></a>
-  <img src="https://img.shields.io/badge/tests-622%20passed-brightgreen?logo=pytest&logoColor=white" alt="622 tests">
+  <img src="https://img.shields.io/badge/tests-713%20passed-brightgreen?logo=pytest&logoColor=white" alt="713 tests">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow" alt="MIT license"></a>
 </p>
 
@@ -45,7 +45,8 @@ It copes with typos too.
 - **💵 Rates**: today's official USD, EUR and RUB rates and the change since yesterday
 - **🏦 Banks**: cash desk rates for dollars, euros and roubles at banks: where to buy cheaper
   and sell for more ([see below](#-banks))
-- **🔄 Convert**: UZS ↔ dollar, euro, rouble, and currency to currency
+- **🔄 Convert**: UZS ↔ dollar, euro, rouble, and currency to currency; the reply shows the
+  best price at banks and an [🏦 All banks] button ([see below](#-convert))
 - **4 languages**: the first `/start` asks for a language; change it later with `/language`,
   `/til` or the "🌐 Language" button. The choice is stored in a database
 - **Many number formats**: `100000`, `100 000`, `100.000`, `100,000`, `100k`, `100 thousand`,
@@ -75,22 +76,47 @@ If a user changes the language and then presses a button from the old menu, the 
 recognizes it and replies in the new language. Until a language is chosen, the Telegram app
 language is used.
 
-## Example
+## 🔄 Convert
 
 ```
-👤 100 thousand in dollars
+👤 100 $
 
-🤖 📥 You entered: 100,000 UZS → $
+🤖 📥 You entered: 100 $ → UZS
 
-   🇺🇸 8.23 $
+   🏛 At the Central Bank rate:
+   🇺🇿 1,218,577 UZS
+   🇪🇺 92.73 € · 🇷🇺 8,277.25 ₽
 
-   In other currencies:
-   🇪🇺 7.58 €
-   🇷🇺 678.10 ₽
+   🏦 At banks:
+   💰 Sell 100 $ — you get:
+        1,215,000 UZS — NBU
+   🛒 Buy 100 $ — you pay:
+        1,224,000 UZS — NBU, Hamkorbank
 
-   1 USD = 12,147.71 UZS
-   Central Bank rate, Dec 11, 2026
+   1 USD = 12,185.77 UZS
+   Central Bank rate, Dec 13, 2026
+   [ 🏦 All banks ]
 ```
+
+- **🏛 At the Central Bank rate**: the main result in bold, the other currencies on one line.
+- **🏦 At banks**: the best price at banks (only from rates updated in the last 24 hours).
+  The verb says exactly who gives what and who gets what.
+  - an amount in a currency (`100 $`): first how much UZS you get if you sell (the bank that
+    buys for the most), then how much you pay to buy the same amount (the cheapest seller);
+  - an amount in UZS with a currency asked (`1 million in dollars`): first how much of the
+    currency you get for it, then the reverse;
+  - UZS only (`1 million`): the buying price for all three currencies, one line each;
+  - currency to currency (`100 dollars in euros`): no bank block (at a cash desk that is two
+    operations).
+
+  Banks with the same price are separated by commas; more than 2 become `+N`. With no fresh
+  rates there is one ⚠️ line (nothing is computed from old rates); with no bank data at all
+  the reply only uses the Central Bank rate. Lines fit a phone screen (≤ 33 characters,
+  checked by a test): the number goes on the line under the verb, and a long line wraps
+  between words.
+- **[🏦 All banks]**: opens the [bank list](#-banks) for that currency **in a new message**.
+  The conversion stays, and the button itself is removed (a double tap does not send a
+  second list).
 
 ```
 👤 100 apples
@@ -161,7 +187,7 @@ currency: no new message is sent, the same one is updated.
 - **[aiosqlite](https://github.com/omnilib/aiosqlite)**: SQLite database (user language, bank rates)
 - **[rapidfuzz](https://github.com/rapidfuzz/RapidFuzz)**: typo-tolerant word matching
 - **TOML** (`tomllib`): translation files
-- **pytest**: 622 tests
+- **pytest**: 713 tests
 - **python-dotenv**: reads the token from `.env`
 
 ## Project structure
@@ -202,6 +228,7 @@ Kurs-bot/
 │   │       ├── sources.py   #   list of banks (which bank, where from)
 │   │       ├── bankuz.py    #   bank.uz pages (with Crawl-delay)
 │   │       ├── open_data.py #   banks' open data (JSON)
+│   │       ├── offers.py    #   conversion at the best bank price
 │   │       └── service.py   #   refresh (background task) and read (bot)
 │   └── utils/
 │       ├── parser.py        # amount parsing (core logic)

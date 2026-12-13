@@ -5,6 +5,7 @@ Kurslar bazadan o'qiladi (BankRatesService.get): internetga murojaat yo'q, javob
 Narxlar foydalanuvchi nuqtai nazaridan: "Olish" / "Sotish" (service.customer_prices).
 """
 
+import logging
 from datetime import datetime
 from decimal import Decimal
 
@@ -25,6 +26,8 @@ from bot.utils.formatting import (
     format_number,
     format_time,
 )
+
+logger = logging.getLogger(__name__)
 
 router = Router(name="banks")
 
@@ -129,13 +132,24 @@ async def on_open_banks(
     lang: str = DEFAULT_LANGUAGE,
 ) -> None:
     """Hisoblash javobidagi [🏦 Barcha banklar] (12.3): banklar ro'yxati **yangi xabarda**,
-    hisoblash natijasi o'chib ketmaydi. Valyutani keyin shu xabarda almashtirish mumkin."""
+    hisoblash natijasi o'chib ketmaydi. Valyutani keyin shu xabarda almashtirish mumkin.
+
+    Tugma hisoblash xabaridan olib tashlanadi (matn o'zgarmaydi): chat toza turadi va
+    ikki marta bosilsa ikkinchi ro'yxat kelmaydi.
+    """
     code = callback_data.code
     if code not in CURRENCIES or not isinstance(callback.message, Message):
         await callback.answer(t(lang, "common.old_button"), show_alert=True)
         return
 
     await callback.answer()
+    try:
+        await callback.message.edit_reply_markup(reply_markup=None)
+    except TelegramBadRequest as error:
+        if "message is not modified" in str(error):
+            return   # tugma allaqachon olingan: bu takroriy bosish, ro'yxat yuborilgan
+        # Boshqa sabab (masalan, xabar juda eski): tugma qoladi, ro'yxat baribir yuboriladi
+        logger.warning("Hisoblash xabaridan tugmani olib bo'lmadi: %s", error)
     await callback.message.answer(
         await build_reply(bank_rates, code, lang),
         reply_markup=bank_currency_menu(code),
