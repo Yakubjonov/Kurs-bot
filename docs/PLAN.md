@@ -885,121 +885,15 @@ async def run_periodically(name: str, job: Callable[[], Awaitable[None]], interv
   Shunda vazifa yopilgan bazaga yozmoqchi bo'lib qolmaydi.
 - Bot ishga tushgan zahoti baza bo'sh bo'lishi mumkin: birinchi yangilash ~5–6 soniya oladi
   (bank.uz: 1,25 s + 3 s pauza + 1,25 s). Shu vaqt ichida "Banklar" bosilsa,
-  `banks.unavailable` xabari chiqadi.
+  `banks.loading` xabari chiqadi (11.7).
 - 12-bosqichdagi ogohlantirishlar ham shu `run_periodically` dan foydalanadi.
 
 #### 3. Bot ko'rinishi
 
-- **Menyu** (`keyboards.main_menu`):
+11.1 dagi dastlabki dizayn (avval valyuta so'raladi; "Bank sotib oladi / sotadi" ustunlari)
+11.7 dan oldin qayta ko'rib chiqildi va almashtirildi. **Amaldagi dizayn: pastdagi
+"11.7 Bot ko'rinishi: tasdiqlangan dizayn" bo'limi.**
 
-```
-[ 💵 Kurslar ] [ 🏦 Banklar ]
-[ 🔄 Hisoblash ] [ ℹ️ Yordam ]
-[ 🌐 Til ]
-```
-
-- "🏦 Banklar" bosilganda (`MenuButton("banks")`) savol chiqadi: "🏦 Qaysi valyuta kursini
-  ko'rsatay?" Uning ostida inline tugmalar: `[🇺🇸 USD] [🇪🇺 EUR] [🇷🇺 RUB]`
-  (`BankCurrency(CallbackData, prefix="bank")`, masalan `"bank:USD"`).
-- Valyuta bosilganda o'sha xabar **tahrirlanadi** (`edit_text`): banklar ro'yxati chiqadi,
-  tugmalar esa qoladi, shuning uchun valyutani darhol almashtirish mumkin. Tanlangan valyuta
-  `•` bilan belgilanadi.
-- Ro'yxat `sources.py` tartibida bo'ladi. Eng yaxshi qiymatlar **qalin** yoziladi va
-  ro'yxat ostida alohida qatorda ko'rsatiladi.
-- Havola oldindan ko'rinishi (link preview) o'chiriladi (`LinkPreviewOptions(is_disabled=True)`).
-- Ma'lumot umuman bo'lmasa: "😔 Hozircha bank kurslari yo'q. Birozdan keyin qayta urinib ko'ring."
-- `help.text` va `start.greeting` ga yangi tugma qo'shiladi (4 tilda).
-
-**Javob namunasi.** Hozir 13.12.2026 14:30 deb olingan. Poytaxt kursi 29 soatlik, shuning
-uchun ⚠️ bilan chiqadi va "eng yaxshi" hisobiga kirmaydi. Eng arzon sotish NBU va Hamkorbankda
-teng. Telegram'da `<b>` qalin bo'ladi.
-
-uz_latn:
-```
-🏦 Banklarda 🇺🇸 USD kursi
-Bank sotib oladi / sotadi, so'm
-
-NBU
-   12 150 / 12 240 · 🕒 13.12 14:02
-Hamkorbank
-   12 130 / 12 240 · 🕒 13.12 13:56
-Poytaxt bank
-   12 120 / 12 230 · ⚠️ 12.12.2026 09:00
-
-🟢 Eng qimmat sotib oladi: NBU — 12 150
-🟢 Eng arzon sotadi: NBU, Hamkorbank — 12 240
-
-Faqat kassa kursi.
-Manba: bank.uz, banklarning ochiq ma'lumotlari
-[🇺🇸 USD •] [🇪🇺 EUR] [🇷🇺 RUB]
-```
-
-uz_cyrl:
-```
-🏦 Банкларда 🇺🇸 USD курси
-Банк сотиб олади / сотади, сўм
-
-NBU
-   12 150 / 12 240 · 🕒 13.12 14:02
-Hamkorbank
-   12 130 / 12 240 · 🕒 13.12 13:56
-Poytaxt bank
-   12 120 / 12 230 · ⚠️ 12.12.2026 09:00
-
-🟢 Энг қиммат сотиб олади: NBU — 12 150
-🟢 Энг арзон сотади: NBU, Hamkorbank — 12 240
-
-Фақат касса курси.
-Манба: bank.uz, банкларнинг очиқ маълумотлари
-```
-
-ru:
-```
-🏦 Курс 🇺🇸 USD в банках
-Банк покупает / продаёт, сум
-
-NBU
-   12 150 / 12 240 · 🕒 13.12 14:02
-Hamkorbank
-   12 130 / 12 240 · 🕒 13.12 13:56
-Poytaxt bank
-   12 120 / 12 230 · ⚠️ 12.12.2026 09:00
-
-🟢 Дороже всех покупает: NBU — 12 150
-🟢 Дешевле всех продаёт: NBU, Hamkorbank — 12 240
-
-Только курс в кассе.
-Источник: bank.uz, открытые данные банков
-```
-
-en:
-```
-🏦 🇺🇸 USD rates at banks
-Bank buys / sells, UZS
-
-NBU
-   12,150 / 12,240 · 🕒 December 13, 14:02
-Hamkorbank
-   12,130 / 12,240 · 🕒 December 13, 13:56
-Poytaxt bank
-   12,120 / 12,230 · ⚠️ December 12, 2026 09:00
-
-🟢 Best buy rate: NBU — 12,150
-🟢 Best sell rate: NBU, Hamkorbank — 12,240
-
-Cash desk rates only.
-Source: bank.uz, banks' open data
-```
-
-- `bank.uz` so'zi havola bo'ladi: `<a href="https://bank.uz/currency">bank.uz</a>`.
-- **Yangi kalitlar** (faqat `locales/*.toml`, 4 tilda; `test_locales.py` ularni tekshiradi):
-  - `menu.banks`;
-  - `[banks]`: `choose`, `title`, `header`, `bank_line`, `updated`, `updated_stale`,
-    `best_buy`, `best_sell`, `cash_only`, `source`, `unavailable`;
-  - `format.datetime_short`: uz/ru `"{day:02}.{month:02} {hour:02}:{minute:02}"`,
-    en `"{month_name} {day}, {hour:02}:{minute:02}"`.
-- Bank nomlari (`NBU`, `Hamkorbank`) brend nomi, shuning uchun `sources.py` da turadi va
-  tarjima qilinmaydi.
 - Xizmat handler'ga aiogram orqali beriladi: `main.py` da `dp["bank_rates"] = service`,
   handler esa `async def show_banks(..., bank_rates: BankRatesService)` ko'rinishida bo'ladi.
 
@@ -1114,7 +1008,8 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
   - 25 ta yangi test (`test_scheduler.py` 5, `test_bank_service.py` 20); **564 passed**
 - [ ] **11.7 Bot:** 4 tildagi matnlar, menyu tugmasi, inline valyuta tugmalari,
       `handlers/banks.py`, `main.py` ga ulash, `help` va `start` matnlari; handler testlari.
-      Commit: `Add banks menu`
+      Dizayn: pastdagi "11.7 Bot ko'rinishi: tasdiqlangan dizayn". Commit: `Add banks menu`
+  - [x] dizayn yozildi (commit: `Document banks menu design`)
 - [ ] **11.8 Yakun:** foydalanuvchi botni ishga tushirib tekshiradi; README (3 tilda):
       yangi imkoniyat va manbalar (bank.uz havolasi bilan); badge'dagi test soni;
       GitHub'ga yuklash (foydalanuvchi bilan). Commit: `Document bank rates`
@@ -1124,6 +1019,156 @@ qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
   ⚠️ bilan chiqishi mumkin. Bu to'g'ri xatti-harakat: foydalanuvchi kurs qachongi ekanini ko'radi.
 - bank.uz dizayni o'zgarsa, `BankUzProvider` `error` qaytaradi (bot buzilmaydi, logda
   `WARNING` bo'ladi). Bunda fixture yangilanadi va parser tuzatiladi.
+
+### 11.7 Bot ko'rinishi: tasdiqlangan dizayn (2026-12-13)
+
+Foydalanuvchi bilan oldingi sessiyada kelishilgan. 11.1 dagi "3. Bot ko'rinishi" o'rniga
+shu ishlatiladi.
+
+#### Asosiy menyu
+
+Reply keyboard (`resize_keyboard=True`), 3 qator, "Hisoblash" keng:
+
+```
+[ 💵 Kurslar ] [ 🏦 Banklar ]
+[      🔄 Hisoblash       ]
+[ ℹ️ Yordam ]  [ 🌐 Til ]
+```
+
+Yangi tugma: `menu.banks` = `🏦 Banklar` / `🏦 Банклар` / `🏦 Банки` / `🏦 Banks`.
+Mavjud tugmalar nomi o'zgarmaydi (ruscha: 💵 Курсы, 🔄 Расчёт, ℹ️ Помощь, 🌐 Язык).
+
+#### "🏦 Banklar" bosilganda
+
+Valyuta **so'ralmaydi**: darhol USD xabari chiqadi. Ostida inline tugmalar, tanlangani `✓`
+bilan: `[ 🇺🇸 USD ✓ ] [ 🇪🇺 EUR ] [ 🇷🇺 RUB ]`.
+
+Namuna (uz_latn; hozir 13.12 15:00; Poytaxt kursi 30 soatlik):
+
+```
+🏦 Banklarda dollar kursi
+
+🛒 Dollar olish uchun eng arzon:
+     NBU, Hamkorbank — 12 240 so'm
+💰 Dollar sotish uchun eng qimmat:
+     NBU — 12 150 so'm
+
+NBU · 🕒 14:31
+   Olish 12 240 · Sotish 12 150
+Hamkorbank · 🕒 14:36
+   Olish 12 240 · Sotish 12 130
+Poytaxt bank · ⚠️ 12.12 09:00
+   Olish 12 230 · Sotish 12 120
+
+⚠️ — 24 soatdan oldin yangilangan
+🏛 Markaziy bank: 12 185,77 so'm
+Kassadagi naqd pul kurslari.
+Manba: bank.uz, banklar saytlari
+
+[ 🇺🇸 USD ✓ ] [ 🇪🇺 EUR ] [ 🇷🇺 RUB ]
+```
+
+#### Qoidalar
+
+- **"Olish / Sotish" foydalanuvchi nuqtai nazaridan:**
+  - Olish (foydalanuvchi valyuta sotib oladi) = **bankning sotish** kursi (`BankRate.sell`);
+  - Sotish (foydalanuvchi valyutani sotadi) = **bankning sotib olish** kursi (`BankRate.buy`).
+  - Almashtirish kodda **bitta joyda**: `service.py` dagi `customer_prices(rate)`
+    (`CustomerPrices(to_buy, to_sell)`), test bilan. Qolgan hamma joy (tartib, eng yaxshi
+    kurs, matn) faqat shu natijadan foydalanadi.
+- **Eng yaxshi kurslar** `<b>` bilan, faqat 24 soatdan yosh (`FRESH`) kurslardan:
+  - 🛒 olish uchun eng arzon = eng kichik `to_buy`;
+  - 💰 sotish uchun eng qimmat = eng katta `to_sell`;
+  - teng narxda barcha banklar nomi (vergul bilan, ro'yxat tartibida);
+  - hamma kurs eskirgan bo'lsa, ikki qator o'rniga bitta qator:
+    "⚠️ So'nggi 24 soatda yangilangan kurs yo'q".
+- **Tartib:** yangi kurslar tepada, "Olish" narxi bo'yicha arzonidan qimmatiga; teng bo'lsa,
+  `sources.py` tartibida. Eskirganlar (`STALE`) doim pastda (ular ham "Olish" bo'yicha).
+  3 kundan eskilari (`EXPIRED`) ko'rsatilmaydi (11.6 dagidek).
+- **Vaqt** (Toshkent vaqtida):
+  - bugungi: faqat soat — `🕒 14:31`;
+  - oldingi kun (lekin 24 soatdan yosh): sana bilan — `🕒 12.12 20:15`;
+  - eskirgan: `⚠️ 12.12 09:00`;
+  - ingliz tilida sana: `🕒 December 12, 20:15` (oyning to'liq nomi).
+- "⚠️ — 24 soatdan oldin yangilangan" izohi **faqat** ro'yxatda eskirgan kurs bo'lsa chiqadi.
+- "so'm" faqat eng yaxshi kurslarning 2 qatorida (va Markaziy bank qatorida). Har bank 2
+  qator; qator ~32 belgidan oshmasin (telefon ekraniga sig'sin).
+- **Markaziy bank kursi** mavjud cbu keshidan olinadi (`cbu_api.cached_rates()`, internetga
+  murojaat qilmaydi; keshni fon vazifasi har 30 daqiqada `is_sane` uchun to'ldiradi).
+  Olinmasa, bu qator ko'rsatilmaydi.
+- `bank.uz` havola: `<a href="https://bank.uz/currency">bank.uz</a>`; havola preview'i
+  o'chiriladi (`LinkPreviewOptions(is_disabled=True)`).
+- **EUR / RUB:** sarlavhalarda valyuta nomi o'zgaradi: "yevro" / "rubl"
+  (ruscha: "Курс евро / рубля в банках", "Купить евро / рубли ...").
+- **Tugmalar:** bosilganda **shu xabar tahrirlanadi** (`edit_text`, yangi xabar emas);
+  har doim `callback.answer()` chaqiriladi; tanlangan valyutani qayta bosish xabarni
+  yangilaydi; matn o'zgarmagan bo'lsa, Telegram'ning "message is not modified" xatosi jim
+  o'tkaziladi. Soxta yoki eski tugma ma'lumoti (`bank:XYZ`) → `common.old_button`.
+
+#### Bo'sh holat (tugmalar qoladi), ikki xil
+
+- birinchi yangilash hali tugamagan (bot endi ishga tushgan, bazada kurs yo'q):
+  "⏳ Bank kurslari yuklanmoqda. Bir daqiqadan keyin qayta urinib ko'ring."
+- yangilash bo'lgan, lekin ko'rsatadigan kurs yo'q (saytlar ishlamadi yoki hammasi
+  3 kundan eski): "😔 Hozir bank kurslarini olib bo'lmadi. Keyinroq urinib ko'ring."
+
+Buning uchun `BankBoard` ga `ready` (birinchi yangilash tugadimi) qo'shiladi:
+`BankRatesService` `refresh_due()` birinchi marta tugaganda (xato bilan bo'lsa ham) belgi
+qo'yadi.
+
+#### /help va /start
+
+- `help.text` ga (Kurslar'dan keyin): "<b>🏦 Banklar</b> — banklarning dollar, yevro va rubl
+  kurslari: qayerda arzon olish va qimmat sotish mumkinligi."
+- `start.greeting` dagi ro'yxatga: "🏦 Banklar kurslarini solishtiraman".
+
+#### 4 tildagi iboralar
+
+| | uz_latn | uz_cyrl | ru | en |
+|---|---|---|---|---|
+| sarlavha (USD) | 🏦 Banklarda dollar kursi | 🏦 Банкларда доллар курси | 🏦 Курс доллара в банках | 🏦 Dollar rates at banks |
+| 🛒 | Dollar olish uchun eng arzon: | Долларни олиш учун энг арзон: | Купить доллар дешевле всего: | Cheapest to buy dollars: |
+| 💰 | Dollar sotish uchun eng qimmat: | Долларни сотиш учун энг қиммат: | Продать доллар дороже всего: | Best price to sell dollars: |
+| EUR | yevro / Yevro | евро / Еврони | евро / Купить евро | euro / euros |
+| RUB | rubl / Rubl | рубль / Рублни | рубля / Купить рубли | rouble / roubles |
+| bank qatori | Olish … · Sotish … | Олиш … · Сотиш … | Купить … · Продать … | Buy … · Sell … |
+| hammasi eski | ⚠️ So'nggi 24 soatda yangilangan kurs yo'q | ⚠️ Сўнгги 24 соатда янгиланган курс йўқ | ⚠️ Нет курсов, обновлённых за последние 24 часа | ⚠️ No rates updated in the last 24 hours |
+| izoh | ⚠️ — 24 soatdan oldin yangilangan | ⚠️ — 24 соатдан олдин янгиланган | ⚠️ — обновлено более 24 часов назад | ⚠️ — updated more than 24 hours ago |
+| CBU | 🏛 Markaziy bank: | 🏛 Марказий банк: | 🏛 Курс ЦБ: | 🏛 Central Bank: |
+| kassa | Kassadagi naqd pul kurslari. | Кассадаги нақд пул курслари. | Курсы обмена наличных в кассах. | Cash exchange rates at bank branches. |
+| manba | Manba: bank.uz, banklar saytlari | Манба: bank.uz, банклар сайтлари | Источник: bank.uz, сайты банков | Source: bank.uz, bank websites |
+| so'm | so'm | сўм | сум | UZS |
+
+Kirill matnlar qo'lda yoziladi (ў, қ, ғ, ҳ; `рубль`, qo'shimcha bilan `рублни`, `рублга`
+— loyihadagi mavjud yozuv kabi).
+
+#### Kod tuzilmasi
+
+- `locales/*.toml`: `menu.banks`; `[banks]` (umumiy matnlar) va `[banks.USD]`,
+  `[banks.EUR]`, `[banks.RUB]` (`title`, `best_buy`, `best_sell`: ruschada kelishiklar
+  har xil, shuning uchun har valyutaga to'liq jumla); `format.datetime`,
+  `format.months_long` (inglizcha oyning to'liq nomi uchun).
+- `bot/services/banks/service.py`: `customer_prices`, `BankBoard` (`quotes` yangi tartibda,
+  `cheapest_to_buy`, `best_to_sell`, `ready`, `checked_at`).
+- `bot/services/cbu_api.py`: `cached_rates()` — keshdagi kurslar yoki `None`.
+- `bot/keyboards.py`: `main_menu` (yangi tartib), `BankCurrency(CallbackData, prefix="bank")`,
+  `bank_currency_menu(selected)`.
+- `bot/handlers/banks.py`: `format_board(board, cbu_rate, lang)` (toza funksiya),
+  `show_banks` (menyu tugmasi), `on_bank_currency` (inline tugma).
+- `bot/handlers/__init__.py`: `banks.router` `converter` va `fallback` dan oldin.
+
+#### Testlar
+
+- olish/sotish almashtirish (`customer_prices`);
+- tartib: yangilar arzonidan qimmatiga, eskirganlar pastda, tenglikda `sources.py` tartibi;
+- eng yaxshi kurs faqat yangilardan; tenglikda hamma banklar; hammasi eski → bitta qator;
+- ikki xil bo'sh holat (`ready` bilan va usiz);
+- "⚠️ — ..." izohi faqat eskirgan kurs bo'lsa;
+- vaqt: bugun / kecha / eskirgan; inglizcha to'liq oy nomi;
+- Markaziy bank qatori: bor / yo'q;
+- tugma → xabar tahrirlanadi (yangi xabar emas), `callback.answer()` chaqiriladi,
+  "message is not modified" jim, soxta valyuta → `old_button`;
+- menyu: yangi tugma 4 tilda, yangi tartib; `help` va `start` da yangi qator.
 
 ---
 
