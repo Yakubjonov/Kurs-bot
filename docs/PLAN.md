@@ -1244,8 +1244,19 @@ iloji boricha oddiy va tushunarli.
   | 🛒 so'mda | 1 000 000 so'mga olasiz: | 1 000 000 сўмга оласиз: | На 1 000 000 сум купите: | For 1,000,000 UZS you get: |
   | 💰 so'mda | 1 000 000 so'm olish uchun sotasiz: | 1 000 000 сўм олиш учун сотасиз: | Чтобы получить 1 000 000 сум, продайте: | To get 1,000,000 UZS, sell: |
 
-  Bu qatorlar ~32 belgidan uzun (eng uzuni ~50): aniqlik uzunlikdan muhim; test chegarasi
-  ular uchun alohida, qolgan qatorlar ≤ 33.
+  **Tuzatish (12.2 dan keyin, foydalanuvchi):** fe'lli qator raqam bilan ~50 belgi bo'lib,
+  telefonda bo'linib ketardi. Matn qisqartirilmaydi — raqam keyingi qatorga tushadi va
+  bank nomi uning yonida (`convert.bank_offer`):
+  ```
+  💰 100 $ sotsangiz, olasiz:
+       1 215 000 so'm — NBU
+  ```
+  Raqamsiz ham 33 dan uzun fe'lli qator (`💰 1 000 000 so'm olish uchun sotasiz:` — 37,
+  ruscha `Чтобы получить 1 000 000 сум, продайте:` — 41) avtomatik bo'linadi
+  (`wrap_line`: sig'adigan oxirgi bo'sh joydan, raqam ichidan emas; davomi 5 bo'sh joy
+  bilan). Bank blokidagi **barcha** qatorlar ≤ 33 (52 lik istisno olib tashlandi); boshidagi
+  chekinish sanalmaydi (`visible_length`): bo'sh joy Telegram shriftida harfdan ancha tor
+  (`     1 224 000 so'm — NBU, Hamkorbank` — 32).
 - "Olish / Sotish" ma'nosi 11.7 dagidek (foydalanuvchi nuqtai nazaridan) va hisob faqat
   `customer_prices` orqali: olish = `to_buy`, sotish = `to_sell`.
 - Eng yaxshi narx faqat 24 soatdan yosh (`FRESH`) kurslardan (`BankRatesService.get`);
@@ -1276,10 +1287,10 @@ Telegram'da `<b>` qalin, `<i>` qiya.
 🇪🇺 92,73 € · 🇷🇺 8 277,25 ₽
 
 🏦 Banklarda:
-💰 100 $ sotsangiz, olasiz: 1 215 000 so'm
-     NBU
-🛒 100 $ olish uchun to'laysiz: 1 224 000 so'm
-     NBU, Hamkorbank
+💰 100 $ sotsangiz, olasiz:
+     1 215 000 so'm — NBU
+🛒 100 $ olish uchun to'laysiz:
+     1 224 000 so'm — NBU, Hamkorbank
 
 1 USD = 12 185,77 so'm
 Markaziy bank kursi, 13.12.2026
@@ -1295,10 +1306,10 @@ ru:
 🇪🇺 92,73 € · 🇷🇺 8 277,25 ₽
 
 🏦 В банках:
-💰 Продадите 100 $ — получите: 1 215 000 сум
-     NBU
-🛒 Купить 100 $ — заплатите: 1 224 000 сум
-     NBU, Hamkorbank
+💰 Продадите 100 $ — получите:
+     1 215 000 сум — NBU
+🛒 Купить 100 $ — заплатите:
+     1 224 000 сум — NBU, Hamkorbank
 
 1 USD = 12 185,77 сум
 Курс Центрального банка, 13.12.2026
@@ -1344,10 +1355,11 @@ ru:
 **`1 mln necha dollar`** (qo'shimcha, uz_latn; bank bloki):
 ```
 🏦 Banklarda:
-🛒 1 000 000 so'mga olasiz: 81,70 $
-     NBU, Hamkorbank
-💰 1 000 000 so'm olish uchun sotasiz: 82,30 $
-     NBU
+🛒 1 000 000 so'mga olasiz:
+     81,70 $ — NBU, Hamkorbank
+💰 1 000 000 so'm olish uchun
+     sotasiz:
+     82,30 $ — NBU
 ```
 (1 000 000 so'mga 81,70 $ olinadi; 1 000 000 so'm olish uchun 82,30 $ sotish kerak.)
 
@@ -1388,6 +1400,8 @@ ru:
 - **3-savol: tavsiya qabul qilindi** — javob 16 qatordan oshmaydi (test bilan).
 - **3 ta taklif ham qabul qilindi.**
 - **Tuzatish:** bank qatorlarida fe'l aniq (yuqoridagi "Qoidalar" jadvali).
+- **Tuzatish (12.2 dan keyin):** raqam fe'lning keyingi qatorida, bank nomi yonida; uzun
+  fe'lli qator avtomatik bo'linadi; bank blokida hamma qator ≤ 33 (chekinish sanalmaydi).
 
 ### Ochiq savollar (tarix uchun; javoblar yuqorida)
 
@@ -1441,7 +1455,7 @@ ru:
   `bank_currency_menu(code)`; har doim `callback.answer()`; soxta valyuta → `old_button`.
 - `locales/*.toml` (4 tilda, kirill qo'lda): `convert.cbu_header`, `convert.banks_header`,
   `convert.banks_buy_header`, `convert.bank_sell_fx`, `convert.bank_buy_fx`,
-  `convert.bank_buy_som`, `convert.bank_sell_som`, `convert.bank_names`,
+  `convert.bank_buy_som`, `convert.bank_sell_som`, `convert.bank_offer`,
   `convert.more_banks`, `convert.no_fresh_banks`, `convert.all_banks`; ishlatilmay qolgan
   `convert.others` olib tashlanadi.
 - `help.text`: "🔄 Hisoblash" qatoriga "banklardagi eng yaxshi narx ham ko'rsatiladi".
@@ -1489,6 +1503,14 @@ Har qism oxirida: testlar o'tadi, `[x]`, commit, to'xtab "davom etamizmi?".
   - mavjud hisoblash testlari yangi tartibga moslandi; `test_smart_conversion.py`: 42 ta
     test (namunalar harfma-harf, yo'nalish, 4 til, eski kurs, `+N`, 16 qator, xato
     holati, handler'lar); **674 passed**
+  - [x] **Tuzatish:** fe'lli qatorlar telefonda bo'linmasin. Commit:
+    `Move bank offer numbers under verb lines`
+    - raqam va banklar fe'lning keyingi qatorida: `convert.bank_names` → `convert.bank_offer`
+      (`     <b>{value}</b> — {banks}`), fe'lli matnlardan `{value}` olindi (4 tilda);
+    - `converter.py`: `LINE_WIDTH = 33`, `INDENT`, `visible_length`, `wrap_line`
+      (uzun fe'lli qator bo'sh joydan bo'linadi, raqam ichidan emas);
+    - qator uzunligi testi: bank blokida istisno yo'q (≤ 33, chekinish sanalmaydi);
+      `wrap_line` testlari, ruscha `Чтобы получить ..., продайте:` testi; **679 passed**
 - [ ] **12.3 Tugma:** [🏦 Barcha banklar] (yangi xabar), noaniq summa tugmasi; testlar.
       Commit: `Add all banks button to conversions`
 - [ ] **12.4 Yakun:** foydalanuvchi Telegram'da tekshiradi; README (3 tilda), badge;

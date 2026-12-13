@@ -1,6 +1,7 @@
 """Hisoblash: so'm, dollar, yevro va rubl o'rtasida."""
 
 import logging
+import re
 from decimal import Decimal, InvalidOperation
 
 from aiogram import F, Router, html
@@ -52,6 +53,12 @@ MAX_ECHO_LENGTH = 100
 
 # Eng yaxshi narxdagi banklar shundan ko'p bo'lsa, qolgani "+N" (javob ekranga sig'sin)
 MAX_BANK_NAMES = 2
+
+# Telefonda bir qatorga sig'adigan belgilar (11.7); uzun fe'lli qator shundan bo'linadi
+LINE_WIDTH = 33
+
+# Fe'l ostidagi qatorlar chekinishi (bank_offer matnidagi bilan bir xil)
+INDENT = "     "
 
 
 # --- Hisoblash ---------------------------------------------------------------
@@ -115,12 +122,41 @@ def _has_rates(board: BankBoard | None) -> bool:
     return board is not None and bool(board.quotes)
 
 
+def visible_length(line: str) -> int:
+    """Ekrandagi uzunlik: HTML teglarsiz, emoji "variation selector"isiz, boshidagi
+    chekinishsiz (bo'sh joy Telegram shriftida harfdan ancha tor)."""
+    return len(re.sub(r"<[^>]+>", "", line).replace("️", "").lstrip(" "))
+
+
+def wrap_line(line: str, width: int = LINE_WIDTH) -> list[str]:
+    """Uzun qatorni so'zlar orasidan bo'ladi; davomi INDENT bilan.
+
+    Raqam ichidagi bo'sh joydan ("1 000 000") bo'linmaydi. Sig'adigan joy bo'lmasa,
+    qator o'zgarmaydi.
+    """
+    lines = []
+    while visible_length(line) > width:
+        breaks = [
+            i for i, char in enumerate(line)
+            if char == " " and i > 0 and line[i - 1] not in " "
+            and not (line[i - 1].isdigit() and line[i + 1 : i + 2].isdigit())
+            and visible_length(line[:i]) <= width
+        ]
+        if not breaks:
+            break
+        lines.append(line[: breaks[-1]])
+        line = INDENT + line[breaks[-1] + 1 :]
+    return [*lines, line]
+
+
 def _offer_lines(key: str, amount_text: str, offer: BankOffer, currency: str,
                  lang: str) -> list[str]:
-    """Fe'lli qator va uning ostida banklar: "💰 100 $ sotsangiz, olasiz: ..." + "     NBU"."""
+    """Fe'lli qator, uning ostida raqam va banklar:
+    "💰 100 $ sotsangiz, olasiz:" + "     1 215 000 so'm — NBU"."""
     return [
-        t(lang, key, amount=amount_text, value=money(offer.value, currency, lang)),
-        t(lang, "convert.bank_names", banks=bank_names(offer.banks, lang)),
+        *wrap_line(t(lang, key, amount=amount_text)),
+        t(lang, "convert.bank_offer", value=money(offer.value, currency, lang),
+          banks=bank_names(offer.banks, lang)),
     ]
 
 

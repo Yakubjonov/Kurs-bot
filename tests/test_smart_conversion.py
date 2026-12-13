@@ -6,7 +6,6 @@ Poytaxt (eskirgan); EUR — NBU 13 040 / 13 250; RUB — Hamkorbank 122 / 148.
 """
 
 import asyncio
-import re
 from datetime import date, datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock
@@ -15,7 +14,7 @@ import pytest
 from aiogram.types import CallbackQuery, Chat, Message, User
 
 from bot.handlers import converter
-from bot.handlers.converter import load_boards, render_conversion
+from bot.handlers.converter import load_boards, render_conversion, visible_length, wrap_line
 from bot.i18n import LANGUAGES, t
 from bot.keyboards import AmountChoice
 from bot.services.cbu_api import Rate
@@ -58,10 +57,10 @@ def test_sample_100_dollars_uz() -> None:
         "<i>🇪🇺 92,73 € · 🇷🇺 8 277,25 ₽</i>",
         "",
         "🏦 Banklarda:",
-        "💰 100 $ sotsangiz, olasiz: <b>1 215 000 so'm</b>",
-        "     NBU",
-        "🛒 100 $ olish uchun to'laysiz: <b>1 224 000 so'm</b>",
-        "     NBU, Hamkorbank",
+        "💰 100 $ sotsangiz, olasiz:",
+        "     <b>1 215 000 so'm</b> — NBU",
+        "🛒 100 $ olish uchun to'laysiz:",
+        "     <b>1 224 000 so'm</b> — NBU, Hamkorbank",
         "",
         "<i>1 USD = 12 185,77 so'm</i>",
         "<i>Markaziy bank kursi, 13.12.2026</i>",
@@ -76,10 +75,10 @@ def test_sample_100_dollars_ru() -> None:
         "<i>🇪🇺 92,73 € · 🇷🇺 8 277,25 ₽</i>",
         "",
         "🏦 В банках:",
-        "💰 Продадите 100 $ — получите: <b>1 215 000 сум</b>",
-        "     NBU",
-        "🛒 Купить 100 $ — заплатите: <b>1 224 000 сум</b>",
-        "     NBU, Hamkorbank",
+        "💰 Продадите 100 $ — получите:",
+        "     <b>1 215 000 сум</b> — NBU",
+        "🛒 Купить 100 $ — заплатите:",
+        "     <b>1 224 000 сум</b> — NBU, Hamkorbank",
     ]
 
 
@@ -123,12 +122,19 @@ def test_sample_currency_to_currency_has_no_bank_block(lang: str, text: str) -> 
 
 def test_som_with_asked_currency_buys_first_then_reverse() -> None:
     lines = render("1 mln necha dollar").splitlines()
-    assert lines[lines.index("🏦 Banklarda:") + 1:][:4] == [
-        "🛒 1 000 000 so'mga olasiz: <b>81,70 $</b>",
-        "     NBU, Hamkorbank",
-        "💰 1 000 000 so'm olish uchun sotasiz: <b>82,30 $</b>",
-        "     NBU",
+    assert lines[lines.index("🏦 Banklarda:") + 1:][:5] == [
+        "🛒 1 000 000 so'mga olasiz:",
+        "     <b>81,70 $</b> — NBU, Hamkorbank",
+        "💰 1 000 000 so'm olish uchun",      # 33 belgidan uzun: avtomatik bo'linadi
+        "     sotasiz:",
+        "     <b>82,30 $</b> — NBU",
     ]
+
+
+def test_long_russian_verb_line_wraps_after_comma() -> None:
+    lines = render("1 млн сколько долларов", "ru").splitlines()
+    start = lines.index("💰 Чтобы получить 1 000 000 сум,")
+    assert lines[start + 1:start + 3] == ["     продайте:", "     <b>82,30 $</b> — NBU"]
 
 
 def test_verbs_in_every_language() -> None:
@@ -147,8 +153,8 @@ def test_verbs_in_every_language() -> None:
 
 def test_euro_amount_uses_euro_banks() -> None:
     text = render("100 €")
-    assert "💰 100 € sotsangiz, olasiz: <b>1 304 000 so'm</b>" in text
-    assert "🛒 100 € olish uchun to'laysiz: <b>1 325 000 so'm</b>" in text
+    assert "💰 100 € sotsangiz, olasiz:\n     <b>1 304 000 so'm</b> — NBU" in text
+    assert "🛒 100 € olish uchun to'laysiz:\n     <b>1 325 000 so'm</b> — NBU" in text
 
 
 def test_no_fresh_rates_one_line_and_no_stale_math() -> None:
@@ -177,30 +183,47 @@ def test_more_than_two_banks_shows_plus_n() -> None:
     rows = [stored(code, name, "12150", "12240", at(13, 14, 0))
             for code, name in (("a", "Alfa"), ("b", "Beta"), ("c", "Gamma"), ("d", "Delta"))]
     text = render("100 $", boards=boards_from(rows))
-    assert "     Alfa, Beta +2" in text.splitlines()
+    assert "     <b>1 215 000 so'm</b> — Alfa, Beta +2" in text.splitlines()
 
 
 def test_bank_names_are_html_escaped() -> None:
     rows = [stored("x", "A&B", "12150", "12240", at(13, 14, 0))]
-    assert "     A&amp;B" in render("100 $", boards=boards_from(rows)).splitlines()
-
-
-def _visible(line: str) -> str:
-    return re.sub(r"<[^>]+>", "", line).replace("️", "")
+    assert "     <b>1 215 000 so'm</b> — A&amp;B" in render("100 $", boards=boards_from(rows)).splitlines()
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)
 @pytest.mark.parametrize("text", ["100 $", "1 mln", "1 mln necha dollar", "100 dollar necha evro",
                                   "250 €", "50 000 руб"])
 def test_reply_fits_phone_screen(lang: str, text: str) -> None:
-    """≤ 16 qator; qatorlar ≤ 33 belgi. Istisnolar: fe'lli 💰/🛒 qatorlar (aniqlik uchun
-    uzunroq — foydalanuvchi qarori, ≤ 52); 12-bosqichdan oldingi birinchi ("📥 ...") va
-    oxirgi qator (ruscha "Курс Центрального банка, 13.12.2026" — 35)."""
+    """≤ 16 qator; qatorlar ≤ 33 belgi (boshidagi chekinish sanalmaydi: bo'sh joy Telegram
+    shriftida tor). Istisno: 12-bosqichdan oldingi birinchi ("📥 ...") va oxirgi qator
+    (ruscha "Курс Центрального банка, 13.12.2026" — 35); bank blokida istisno yo'q."""
     lines = render(text, lang).splitlines()
     assert len(lines) <= 16
     for line in lines[1:-1]:
-        limit = 52 if line.startswith(("💰", "🛒")) else 33
-        assert len(_visible(line)) <= limit, line
+        assert visible_length(line) <= 33, line
+
+
+# --- wrap_line ----------------------------------------------------------------
+
+def test_wrap_line_keeps_short_line() -> None:
+    assert wrap_line("💰 100 $ sotsangiz, olasiz:") == ["💰 100 $ sotsangiz, olasiz:"]
+
+
+def test_wrap_line_never_splits_a_number() -> None:
+    line = "💰 1 000 000 000 000 so'm olish uchun sotasiz:"
+    parts = wrap_line(line)
+    assert parts == ["💰 1 000 000 000 000 so'm olish", "     uchun sotasiz:"]
+    assert all(visible_length(part) <= 33 for part in parts)
+
+
+def test_wrap_line_without_break_point_stays_as_is() -> None:
+    assert wrap_line("x" * 40) == ["x" * 40]
+
+
+def test_visible_length_ignores_tags_and_indent() -> None:
+    assert visible_length("     <b>1 224 000 so'm</b> — NBU, Hamkorbank") == 32
+    assert visible_length("🏦 ⚠️ test") == 8
 
 
 # --- Handler'lar --------------------------------------------------------------
@@ -229,7 +252,7 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> dict[str, AsyncMock]:
 
 def test_handler_uses_bank_rates(sent: dict[str, AsyncMock]) -> None:
     asyncio.run(converter.convert_text(_message("100 $"), bank_rates=make_service(ROWS)))
-    assert "💰 100 $ sotsangiz, olasiz: <b>1 215 000 so'm</b>" in sent["answer"].call_args.args[0]
+    assert "💰 100 $ sotsangiz, olasiz:\n     <b>1 215 000 so'm</b> — NBU" in sent["answer"].call_args.args[0]
 
 
 def test_handler_without_bank_rates_works_as_before(sent: dict[str, AsyncMock]) -> None:
@@ -253,4 +276,4 @@ def test_ambiguous_amount_button_shows_bank_block(sent: dict[str, AsyncMock]) ->
     callback = CallbackQuery(id="1", from_user=USER, chat_instance="1",
                              message=_message("savol"), data=data.pack())
     asyncio.run(converter.on_amount_choice(callback, data, bank_rates=make_service(ROWS)))
-    assert "🛒 100 $ olish uchun to'laysiz: <b>1 224 000 so'm</b>" in sent["edit_text"].call_args.args[0]
+    assert "🛒 100 $ olish uchun to'laysiz:\n     <b>1 224 000 so'm</b>" in sent["edit_text"].call_args.args[0]
