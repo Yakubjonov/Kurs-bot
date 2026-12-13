@@ -4,7 +4,7 @@ O'zbekistondagi valyuta kurslarini ko'rsatuvchi Telegram bot (Python, aiogram 3)
 Kurslar Markaziy bank API'sidan olinadi: `https://cbu.uz/uz/arkhiv-kursov-valyut/json/`
 
 > **Holat belgilari:** `[ ]` bajarilmagan · `[x]` bajarilgan
-> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.0 manbalarni o'rganish tugadi
+> **Hozirgi bosqich:** 11-bosqich (bank kurslari): 11.0 tadqiqot va 11.1 reja tugadi, keyingisi 11.2
 
 ---
 
@@ -569,15 +569,417 @@ Hamma banklar uchun bitta rasmiy API **topilmadi**.
 alohida kichik "adapter" bo'ladi (masalan, `bot/services/banks/sqb.py`). **D**
 (bank.uz) faqat zaxira manba sifatida va havola bilan ishlatiladi. **C** ishlatilmaydi.
 
-**Foydalanuvchi hal qiladi (11.1 dan oldin):**
-1. Qaysi manbalardan boshlaymiz: faqat A, A+B yoki bank.uz ham?
-2. Qaysi kanal ko'rsatiladi: faqat kassa (`BANK`) yoki ilova (`APP`) kursi ham?
-3. Qaysi valyutalar: USD, EUR, RUB (va GBP, KZT)?
-4. Qanchalik tez-tez yangilanadi: masalan, har 30 daqiqada (kesh), so'ng `bank_rates` ga yoziladi?
+**Foydalanuvchi qarorlari:** pastdagi "11.1 Reja" bo'limining boshida.
+
+#### AllRatesToday (2026-12-13)
+
+- Ikki xil mahsuloti bor:
+  - **CBU API** (`/api/v1/central-bank/cbu/latest`): faqat Markaziy bank kursi, sotib olish/sotish yo'q.
+    Kuniga 1 marta yangilanadi (odatda 20:15 UTC).
+  - **Bank Exchange Rate API** (`/api/v1/bank-rates/uz`, bitta bank uchun `/uz/<kod>`):
+    tijorat banklarining sotib olish/sotish kurslari, bankning o'z vaqti va CBU kursi bilan.
+    O'zbekistondan 21 bank, jumladan NBU, Hamkorbank va Ipoteka.
+- Kalit `Authorization: Bearer <kalit>` sarlavhasida yoki `?api_key=` parametrida yuboriladi.
+  Kalit `.env` da `ALLRATESTODAY_API_KEY` nomida saqlanadi.
+- **Bepul tarif:** manbalar bir-biriga zid. Narxlar sahifasida oyiga 300 so'rov, FAQ'da
+  oyiga 100 so'rov yozilgan, hujjatlarda esa 300 ta "umrbod" deyilgan. Tezlik: **daqiqasiga
+  10 so'rov**. Barcha endpoint'lar bitta kvotani ishlatadi. Kvota tugasa, `429` qaytadi.
+- **Shartlar:** bepul tarif shaxsiy va notijorat foydalanish uchun (tijorat uchun Small
+  tarifi, oyiga €4.99). Bank kurslari ishlatilsa, allratestoday.com ga **havola shart**.
+- Sayt avtomatik o'qishni 403 bilan bloklaydi. Shuning uchun hujjatlar GitHub SDK
+  ([cbu-exchange-rate](https://github.com/AllRates-Today/cbu-exchange-rate)) va qidiruv
+  natijalari orqali o'qildi.
+- **Xulosa:** bot uchun kvota juda kichik. Har 30 daqiqada 1 ta so'rov kuniga 48 ta, oyiga
+  ~1440 ta so'rov degani. Bu bepul tarifdan 5–14 baravar ko'p. Shuning uchun bepul tarifda
+  faqat kamdan-kam (masalan, kuniga 3–4 marta) yangilash mumkin.
+- Sinov so'rovi `401` qaytardi (`.env` dagi kalit qatori noto'g'ri yozilgan edi).
+- **Voz kechildi: bepul kvota bot uchun yetmaydi.** Foydalanuvchi `.env` dagi
+  `ALLRATESTODAY_API_KEY` qatorini o'chirdi; sinov qayta qilinmaydi.
+
+#### Ishonchlilik sinovi (2026-12-13, 10 tadan so'rov)
+
+Muvaffaqiyat: HTTP 200 va kurs ajratib olindi. Oraliqlar: bank.uz uchun 3,5 s (uning
+`Crawl-delay: 3` qoidasi), Poytaxt uchun 3 s, AllRatesToday uchun 7 s (daqiqasiga 10 so'rov
+cheklovi).
+
+| Manba | Muvaffaqiyatli | O'rtacha vaqt | Min–max | Xatolar |
+|---|---|---|---|---|
+| bank.uz (`/currency/bank/hamkorbank`, HTML ~400 KB) | 10/10 | 1,25 s | 1,00–1,61 s | yo'q |
+| Poytaxt open data (A guruhi, JSON) | 10/10 | 0,34 s | 0,26–0,61 s | yo'q |
+| AllRatesToday (`bank-rates/uz`) | — | — | — | voz kechildi: bepul kvota bot uchun yetmaydi |
+
+#### Kurslar yonma-yon (2026-12-13, so'm; sotib olish / sotish)
+
+| Bank | Valyuta | bank.uz | bank.uz yangilangan | AllRatesToday |
+|---|---|---|---|---|
+| Hamkorbank | USD | 12 130 / 12 240 | 13.12.2026 13:56 | voz kechildi: bepul kvota bot uchun yetmaydi |
+| Hamkorbank | EUR | 12 500 / 13 260 | 13.12.2026 13:56 | voz kechildi: bepul kvota bot uchun yetmaydi |
+| Hamkorbank | RUB | 122 / 148 | 13.12.2026 13:56 | voz kechildi: bepul kvota bot uchun yetmaydi |
+| Ipoteka bank | USD | 12 090 / 12 225 | ⚠️ 07.12.2026 20:31 | voz kechildi: bepul kvota bot uchun yetmaydi |
+| Ipoteka bank | EUR | 12 450 / 13 500 | ⚠️ 07.12.2026 20:31 | voz kechildi: bepul kvota bot uchun yetmaydi |
+| Ipoteka bank | RUB | ⚠️ 50 / 150 | ⚠️ 13.11.2026 15:01 | voz kechildi: bepul kvota bot uchun yetmaydi |
+| NBU | USD | 12 150 / 12 240 | 13.12.2026 14:02 | voz kechildi: bepul kvota bot uchun yetmaydi |
+| NBU | EUR | 13 040 / 13 250 | 13.12.2026 14:02 | voz kechildi: bepul kvota bot uchun yetmaydi |
+| NBU | RUB | 120 / 155 | 13.12.2026 14:02 | voz kechildi: bepul kvota bot uchun yetmaydi |
+
+**Kuzatuvlar:**
+- bank.uz'da Ipoteka kurslari eskirgan: USD/EUR 6 kunlik, RUB bir oydan ortiq, sotib olish
+  narxi 50 so'm esa xatoga o'xshaydi. **Xulosa:** har bir kurs bilan birga uning yangilangan
+  vaqtini saqlash va ko'rsatish kerak (`bank_rates.fetched_at` dan tashqari, bankning o'z
+  vaqti ham), eski kurslarni esa yashirish yoki belgilash kerak.
+- bank.uz sahifasi HTML, ~400 KB va JSON'dan 3–4 baravar sekin, lekin barqaror ishladi.
 
 Manbalar: [bank.uz/currency](https://bank.uz/currency), [bank.uz/terms](https://bank.uz/terms/),
 [Poytaxt open data](https://poytaxtbank.uz/en/services/open_data/138503/),
-[ish-vaqti-currency-rates (14 bank manzillari)](https://github.com/royaltaxi963-gif/ish-vaqti-currency-rates)
+[ish-vaqti-currency-rates (14 bank manzillari)](https://github.com/royaltaxi963-gif/ish-vaqti-currency-rates),
+[AllRatesToday Bank API](https://allratestoday.com/bank-exchange-rate-api/),
+[AllRatesToday narxlar](https://allratestoday.com/pricing), [AllRatesToday FAQ](https://allratestoday.com/faq/)
+
+### 11.1 Reja (2026-12-13)
+
+- [x] Foydalanuvchi qarorlari yozildi
+- [x] Batafsil reja yozildi (kod yozilmagan)
+
+#### Foydalanuvchi qarorlari
+
+- AllRatesToday ishlatilmaydi (bepul kvota kichik).
+- **2 ta provayder:**
+  - **bank.uz** (HTML): Hamkorbank, NBU. Har bir javobda "Manba: bank.uz" havolasi bo'ladi
+    (bank.uz shartlari, §7.4–7.5). `Crawl-delay: 3` ga rioya qilinadi.
+  - **Banklarning ochiq ma'lumot JSON'i** (`G1..G5`): Poytaxt bank. Keyinroq Mikrokreditbank,
+    Turon va Aloqabank ham shu provayderga qo'shiladi.
+- Ipoteka bank hozircha qo'shilmaydi (bank.uz'da kurslari eskirgan).
+- Faqat kassa kursi (`BANK`). Valyutalar: USD, EUR, RUB.
+- **Yangilanish:** kesh 30 daqiqa. Har bir kurs bilan birga bankning o'z yangilangan vaqti
+  saqlanadi va ko'rsatiladi:
+  - 24 soatgacha: oddiy ko'rinishda;
+  - 24 soatdan 3 kungacha: ⚠️ belgisi va to'liq sana bilan;
+  - 3 kundan eski: ko'rsatilmaydi.
+- Bitta bank ishlamasa, qolganlari ko'rinaveradi.
+
+#### Yangi tushunchalar (oddiy misollar bilan)
+
+- **Interfeys:** "qanday ishlash kerak" degan kelishuv. Ichki ishlash tartibi unda yozilmaydi.
+  Misol: devordagi rozetka. Choynak ham, telefon zaryadlagichi ham bir xil vilka bilan
+  ulanadi, rozetka esa ichida nima borligini bilmaydi. Bizda ham shunday: har bir manba
+  `fetch(banklar)` degan bir xil "vilka"ga ega bo'ladi. Bot esa ma'lumot bank.uz'danmi yoki
+  JSON'danmi kelayotganini bilmaydi. Python'da bu `typing.Protocol` bilan yoziladi.
+- **Provayder:** interfeysni bajaradigan aniq klass, ya'ni "ma'lumot yetkazib beruvchi".
+  `BankUzProvider` HTML sahifani o'qiydi, `OpenDataProvider` JSON'ni o'qiydi. Natijasi
+  ikkalasida ham bir xil: `BankRate` lar ro'yxati.
+- **Fixture:** testlar uchun oldindan saqlab qo'yilgan namuna. Masalan, bank.uz sahifasining
+  bugungi nusxasi `tests/fixtures/banks/bankuz_hamkorbank.html` ga saqlanadi va test shu
+  fayl bilan ishlaydi. Natijada test internetsiz ishlaydi, har safar bir xil natija beradi,
+  bank.uz'ga ham ortiqcha so'rov yuborilmaydi.
+- **Migratsiya** (8.2 dan eslatma): bazaga qo'shiladigan raqamlangan o'zgarish qadami.
+  Bazada hozir 1-qadam (`users`) bor. 2-qadam `banks` va `bank_rates` jadvallarini qo'shadi.
+  Eski bazada foydalanuvchilarning tillari saqlanib qoladi, faqat yangi jadvallar qo'shiladi.
+- **Upsert** ("update" + "insert"): yozuv bo'lmasa, qo'shiladi; bo'lsa, yangilanadi.
+  SQLite'da bu `INSERT ... ON CONFLICT ... DO UPDATE` bilan yoziladi. Bizda har bir bank va
+  valyuta uchun faqat oxirgi kurs saqlanadi.
+
+#### 1. Provayder tuzilmasi
+
+Yangi papka `bot/services/banks/`:
+
+```
+bot/services/banks/
+├── __init__.py
+├── base.py        ← BankSource, BankRate, BankResult, BankProvider (interfeys),
+│                    tekshiruvlar (is_sane) va eskirganlik (freshness)
+├── sources.py     ← BANKS: banklar ro'yxati (sozlama)
+├── open_data.py   ← OpenDataProvider: G1..G5 JSON
+├── bankuz.py      ← BankUzProvider: bank.uz HTML, Crawl-delay
+└── service.py     ← BankRatesService: kesh, bazaga yozish, eskilarni saralash
+```
+
+**Ma'lumot turlari** (`base.py`):
+
+```python
+@dataclass(frozen=True)
+class BankSource:          # sozlamadagi bitta qator
+    code: str              # "hamkorbank" (bazadagi kalit)
+    name: str              # "Hamkorbank" (ekranda; brend nomi, tarjima qilinmaydi)
+    provider: str          # "bankuz" | "open_data"
+    url: str               # qayerdan olinadi
+
+@dataclass(frozen=True)
+class BankRate:            # bitta valyuta kursi
+    currency: str          # "USD"
+    buy: Decimal           # bank sotib oladi (siz sotasiz)
+    sell: Decimal          # bank sotadi (siz sotib olasiz)
+    updated_at: datetime   # BANKNING o'z vaqti, Toshkent vaqti (UTC+5)
+
+@dataclass(frozen=True)
+class BankResult:          # bitta bankning natijasi
+    bank: BankSource
+    rates: list[BankRate]  # xato bo'lsa, bo'sh
+    error: str | None = None
+
+class BankProvider(Protocol):          # interfeys
+    async def fetch(self, banks: list[BankSource]) -> list[BankResult]: ...
+```
+
+- Provayder **bitta bank uchun xato chiqarmaydi**: u `BankResult(error="...")` qaytaradi.
+  Shuning uchun bitta bank ishlamasa, qolganlari ko'rinaveradi.
+- Har bir provayderda **toza parser funksiya** bor: matn kiradi, kurslar chiqadi, internet
+  ishlatilmaydi (`parse_open_data(bytes)`, `parse_bankuz(html)`). Yuklab olish
+  (`_download(url)`) alohida funksiya bo'ladi, testlarda u fixture bilan almashtiriladi
+  (`test_cbu_api.py` dagi usul).
+- **Yangi bank qo'shish = `sources.py` ga bitta qator:**
+
+```python
+BANKS: list[BankSource] = [
+    BankSource("nbu",        "NBU",          "bankuz",    "https://bank.uz/currency/bank/nbu"),
+    BankSource("hamkorbank", "Hamkorbank",   "bankuz",    "https://bank.uz/currency/bank/hamkorbank"),
+    BankSource("poytaxt",    "Poytaxt bank", "open_data", "https://poytaxtbank.uz/en/services/open_data/rates/json/"),
+    # keyin: BankSource("mkbank", "Mikrokreditbank", "open_data", "https://mkbank.uz/uz/services/open_data/rates/json/"),
+]
+```
+
+**Provayderlar:**
+
+| | `OpenDataProvider` | `BankUzProvider` |
+|---|---|---|
+| Format | JSON ro'yxat, `G1..G5` | HTML, `class="table-kurs"` jadvali |
+| Kassa kursi | `G2 == "BANK"` qatorlari | sahifadagi birinchi jadval (bank o'zi e'lon qilgan) |
+| Vaqt | `G1`: `"12.12.2026 09:00:00"` | `green-date`: `"13.12.2026 13:56"` |
+| Bo'sh qiymat | `""`, `"-"` → o'sha valyuta o'tkazib yuboriladi | son o'qilmasa → o'tkazib yuboriladi |
+| Tezlik | banklar parallel (har biri boshqa sayt) | **ketma-ket**, so'rovlar orasida ≥ 3 s |
+| Xato | HTTP xato, JSON emas → `BankResult(error=...)` | HTTP xato, jadval yo'q → `BankResult(error=...)` |
+
+- Umumiy qoidalar (`base.py`):
+  - faqat `USD`, `EUR`, `RUB`;
+  - summalar `Decimal` (`"12 130"` → `Decimal("12130")`);
+  - `User-Agent: KursBot/1.0`, timeout 8 s, qayta urinish yo'q (keyingi urinish 5 daqiqadan
+    keyin, pastga qarang);
+  - **Mantiqiy tekshiruv `is_sane`:** `buy > 0`, `sell > 0`, `buy ≤ sell` va
+    `sell ≤ buy × 1,5`. Masalan, Ipoteka'ning `RUB 50 / 150` kursi bu tekshiruvdan o'tmaydi.
+- **Crawl-delay:** `BankUzProvider` oxirgi so'rov vaqtini eslab qoladi va keyingi so'rovdan
+  oldin kamida 3 soniya o'tishini kutadi. Bir vaqtda ikki so'rov ketmasligi uchun
+  `asyncio.Lock` ishlatiladi. `sleep` va soat tashqaridan beriladi, shuning uchun testda
+  haqiqiy kutish bo'lmaydi.
+- Vaqt mintaqasi: `timezone(timedelta(hours=5))`. O'zbekistonda yozgi vaqt yo'q, shuning
+  uchun Windows'da `tzdata` paketi kerak bo'lmaydi.
+
+#### 2. Baza: 2-migratsiya
+
+`MIGRATIONS` ga 2-element qo'shiladi. `database.py` izohidagi "kelajakda" ro'yxati ham
+yangilanadi: `alerts` 3-raqamga o'tadi.
+
+```sql
+CREATE TABLE banks (
+    id    INTEGER PRIMARY KEY,
+    code  TEXT NOT NULL UNIQUE,         -- "hamkorbank" (sources.py dagi code)
+    name  TEXT NOT NULL                 -- "Hamkorbank"
+);
+
+CREATE TABLE bank_rates (
+    bank_id          INTEGER NOT NULL REFERENCES banks(id) ON DELETE CASCADE,
+    currency         TEXT    NOT NULL,  -- USD | EUR | RUB
+    buy              TEXT    NOT NULL,  -- Decimal matn ko'rinishida: "12130"
+    sell             TEXT    NOT NULL,
+    bank_updated_at  TEXT    NOT NULL,  -- bankning o'z vaqti, ISO: "2026-12-13T13:56:00+05:00"
+    fetched_at       TEXT    NOT NULL,  -- biz olgan vaqt, ISO, UTC
+    PRIMARY KEY (bank_id, currency)     -- bank+valyuta uchun faqat oxirgi kurs
+);
+```
+
+- Summalar `TEXT`, chunki `REAL` (kasr son) yaxlitlash xatosi beradi (`0.1 + 0.2 ≠ 0.3`).
+  `Decimal` ↔ matn aniq ishlaydi.
+- `bot/db/banks.py` → `BankRepository`:
+  - `sync_banks(BANKS)`: bot ishga tushganda `banks` jadvalini sozlamaga moslaydi (upsert);
+  - `save_rates(bank_code, rates, fetched_at)`: bitta bankning kurslarini bitta tranzaksiyada
+    yozadi (upsert);
+  - `latest(currency)`: `[(bank, rate, fetched_at), ...]` qaytaradi, `sources.py` dagi tartibda.
+- **Sayt ishlamasa, oxirgi saqlangan kurs ishlatiladi:** bazadagi yozuv o'chirilmaydi,
+  faqat yangisi kelganda yangilanadi. Bu bot qayta ishga tushganda ham saqlanib qoladi.
+  Eskirganlik qoidasi (24 soat / 3 kun) bankning o'z vaqtiga qarab hisoblanadi.
+
+**Xizmat** (`service.py`, `BankRatesService`):
+
+1. Foydalanuvchi valyutani tanlaydi → `get(currency)` chaqiriladi.
+2. Har bir bank uchun: bazadagi `fetched_at` 30 daqiqadan eski bo'lsa va oxirgi
+   muvaffaqiyatsiz urinishdan 5 daqiqa o'tgan bo'lsa → o'sha bank yangilanadi.
+   Kesh bazada turadi, shuning uchun bot qayta ishga tushsa ham ishlaydi.
+3. Yangilash bitta `asyncio.Lock` ostida bo'ladi: 10 kishi bir vaqtda bossa ham, saytlarga
+   bitta so'rov ketadi.
+4. Muvaffaqiyatli natija `is_sane` dan o'tadi va bazaga yoziladi. Xatolar logga `WARNING`
+   bo'lib tushadi.
+5. Bazadan o'qiladi va eskirganlik bo'yicha saralanadi: `FRESH` (≤ 24 soat), `STALE`
+   (24 soat – 3 kun, ⚠️), `EXPIRED` (> 3 kun, ko'rsatilmaydi).
+6. **Eng yaxshi kurs faqat `FRESH` kurslar orasidan tanlanadi:** eng katta `buy` va eng
+   kichik `sell`. Teng bo'lsa, hamma teng banklar ko'rsatiladi.
+
+Kutish vaqti: bank.uz'dagi 2 bank yarim soatda bir marta ~5–6 soniya oladi (1,25 s + 3 s
+pauza + 1,25 s). Bu vaqtda bot "yozmoqda..." holatini ko'rsatadi. Qolgan so'rovlar bazadan
+darhol javob oladi.
+
+#### 3. Bot ko'rinishi
+
+- **Menyu** (`keyboards.main_menu`):
+
+```
+[ 💵 Kurslar ] [ 🏦 Banklar ]
+[ 🔄 Hisoblash ] [ ℹ️ Yordam ]
+[ 🌐 Til ]
+```
+
+- "🏦 Banklar" bosilganda (`MenuButton("banks")`) savol chiqadi: "🏦 Qaysi valyuta kursini
+  ko'rsatay?" Uning ostida inline tugmalar: `[🇺🇸 USD] [🇪🇺 EUR] [🇷🇺 RUB]`
+  (`BankCurrency(CallbackData, prefix="bank")`, masalan `"bank:USD"`).
+- Valyuta bosilganda o'sha xabar **tahrirlanadi** (`edit_text`): banklar ro'yxati chiqadi,
+  tugmalar esa qoladi, shuning uchun valyutani darhol almashtirish mumkin. Tanlangan valyuta
+  `•` bilan belgilanadi.
+- Ro'yxat `sources.py` tartibida bo'ladi. Eng yaxshi qiymatlar **qalin** yoziladi va
+  ro'yxat ostida alohida qatorda ko'rsatiladi.
+- Havola oldindan ko'rinishi (link preview) o'chiriladi (`LinkPreviewOptions(is_disabled=True)`).
+- Ma'lumot umuman bo'lmasa: "😔 Hozircha bank kurslari yo'q. Birozdan keyin qayta urinib ko'ring."
+- `help.text` va `start.greeting` ga yangi tugma qo'shiladi (4 tilda).
+
+**Javob namunasi.** Hozir 13.12.2026 14:30 deb olingan. Poytaxt kursi 29 soatlik, shuning
+uchun ⚠️ bilan chiqadi va "eng yaxshi" hisobiga kirmaydi. Eng arzon sotish NBU va Hamkorbankda
+teng. Telegram'da `<b>` qalin bo'ladi.
+
+uz_latn:
+```
+🏦 Banklarda 🇺🇸 USD kursi
+Bank sotib oladi / sotadi, so'm
+
+NBU
+   12 150 / 12 240 · 🕒 13.12 14:02
+Hamkorbank
+   12 130 / 12 240 · 🕒 13.12 13:56
+Poytaxt bank
+   12 120 / 12 230 · ⚠️ 12.12.2026 09:00
+
+🟢 Eng qimmat sotib oladi: NBU — 12 150
+🟢 Eng arzon sotadi: NBU, Hamkorbank — 12 240
+
+Faqat kassa kursi.
+Manba: bank.uz, banklarning ochiq ma'lumotlari
+[🇺🇸 USD •] [🇪🇺 EUR] [🇷🇺 RUB]
+```
+
+uz_cyrl:
+```
+🏦 Банкларда 🇺🇸 USD курси
+Банк сотиб олади / сотади, сўм
+
+NBU
+   12 150 / 12 240 · 🕒 13.12 14:02
+Hamkorbank
+   12 130 / 12 240 · 🕒 13.12 13:56
+Poytaxt bank
+   12 120 / 12 230 · ⚠️ 12.12.2026 09:00
+
+🟢 Энг қиммат сотиб олади: NBU — 12 150
+🟢 Энг арзон сотади: NBU, Hamkorbank — 12 240
+
+Фақат касса курси.
+Манба: bank.uz, банкларнинг очиқ маълумотлари
+```
+
+ru:
+```
+🏦 Курс 🇺🇸 USD в банках
+Банк покупает / продаёт, сум
+
+NBU
+   12 150 / 12 240 · 🕒 13.12 14:02
+Hamkorbank
+   12 130 / 12 240 · 🕒 13.12 13:56
+Poytaxt bank
+   12 120 / 12 230 · ⚠️ 12.12.2026 09:00
+
+🟢 Дороже всех покупает: NBU — 12 150
+🟢 Дешевле всех продаёт: NBU, Hamkorbank — 12 240
+
+Только курс в кассе.
+Источник: bank.uz, открытые данные банков
+```
+
+en:
+```
+🏦 🇺🇸 USD rates at banks
+Bank buys / sells, UZS
+
+NBU
+   12,150 / 12,240 · 🕒 December 13, 14:02
+Hamkorbank
+   12,130 / 12,240 · 🕒 December 13, 13:56
+Poytaxt bank
+   12,120 / 12,230 · ⚠️ December 12, 2026 09:00
+
+🟢 Best buy rate: NBU — 12,150
+🟢 Best sell rate: NBU, Hamkorbank — 12,240
+
+Cash desk rates only.
+Source: bank.uz, banks' open data
+```
+
+- `bank.uz` so'zi havola bo'ladi: `<a href="https://bank.uz/currency">bank.uz</a>`.
+- **Yangi kalitlar** (faqat `locales/*.toml`, 4 tilda; `test_locales.py` ularni tekshiradi):
+  - `menu.banks`;
+  - `[banks]`: `choose`, `title`, `header`, `bank_line`, `updated`, `updated_stale`,
+    `best_buy`, `best_sell`, `cash_only`, `source`, `unavailable`;
+  - `format.datetime_short`: uz/ru `"{day:02}.{month:02} {hour:02}:{minute:02}"`,
+    en `"{month_name} {day}, {hour:02}:{minute:02}"`.
+- Bank nomlari (`NBU`, `Hamkorbank`) brend nomi, shuning uchun `sources.py` da turadi va
+  tarjima qilinmaydi.
+- Xizmat handler'ga aiogram orqali beriladi: `main.py` da `dp["bank_rates"] = service`,
+  handler esa `async def show_banks(..., bank_rates: BankRatesService)` ko'rinishida bo'ladi.
+
+#### 4. Testlar: internetsiz, fixture'lar bilan
+
+`tests/fixtures/banks/`:
+- `poytaxt_rates.json`: haqiqiy javob (11.0 da saqlangan);
+- `open_data_blanks.json`: `""` va `"-"` qiymatlar, `APP`/`ATM` qatorlari;
+- `bankuz_hamkorbank.html`, `bankuz_nbu.html`: haqiqiy sahifalardan faqat kurs jadvali qismi
+  qoldiriladi (fayl kichik bo'lishi uchun);
+- `bankuz_no_table.html`: jadvalsiz sahifa (dizayn o'zgargan holat).
+
+| Fayl | Nimani tekshiradi |
+|---|---|
+| `test_banks_base.py` | `is_sane` (Ipoteka `50/150` rad etiladi), eskirganlik chegaralari (24 soat va 3 kun aniq chegarada), `sources.py` da kodlar takrorlanmaydi va provayder nomlari to'g'ri |
+| `test_open_data.py` | fixture → `BankRate` lar; faqat `BANK`; bo'sh qiymat o'tkazib yuboriladi; JSON emas yoki HTTP xato → `BankResult.error` |
+| `test_bankuz.py` | fixture → USD/EUR/RUB, `Decimal`, vaqt `+05:00`; jadval yo'q → `error`; so'rovlar orasida ≥ 3 s (soxta `sleep` va soat bilan) |
+| `test_database.py` | 2-migratsiya: versiya 2; 1-versiyadagi bazada `users` saqlanadi; qayta ishga tushirish xato bermaydi |
+| `test_bank_repository.py` | upsert (ikkinchi yozuv birinchisini almashtiradi), `Decimal` ↔ matn aniq, `sources.py` tartibi |
+| `test_bank_service.py` | 30 daqiqa kesh (ikkinchi chaqiruvda yuklanmaydi); 5 daqiqalik xato pauzasi; bitta bank xato → qolganlari bor; sayt ishlamasa → bazadagi oxirgi kurs; eskirganlik; eng yaxshi kurs (`STALE` hisobga kirmaydi, tenglik) |
+| `test_handlers.py` va `test_translated_replies.py` | menyu tugmasi 4 tilda; valyuta tugmasi → xabar tahrirlanadi; javob namunasi 4 tilda; ma'lumot yo'q holati; `bank.uz` havolasi har doim bor |
+
+Vaqt ham tashqaridan beriladi (`now=lambda: datetime(2026, 12, 13, 14, 30, tzinfo=TASHKENT)`),
+shuning uchun testlar qachon ishga tushirilishidan qat'i nazar bir xil natija beradi.
+
+#### 5. Qismlar
+
+Har bir qism oxirida: testlar (`pytest -q`) o'tadi, `PLAN.md` da `[x]` qo'yiladi, commit
+qilinadi, to'xtab "davom etamizmi?" deb so'raladi.
+
+- [ ] **11.2 Asos:** `base.py` (ma'lumot turlari, interfeys, `is_sane`, `freshness`) va
+      `sources.py`; `test_banks_base.py`. Commit: `Add bank rates provider interface`
+- [ ] **11.3 Ochiq ma'lumot provayderi:** `open_data.py` va JSON fixture'lar;
+      `test_open_data.py`. Commit: `Add open data bank rates provider`
+- [ ] **11.4 bank.uz provayderi:** `bankuz.py`, Crawl-delay va HTML fixture'lar;
+      `test_bankuz.py`. Commit: `Add bank.uz rates provider`
+- [ ] **11.5 Baza:** 2-migratsiya, `bot/db/banks.py`, `database.py` izohi;
+      `test_database.py` va `test_bank_repository.py`. Commit: `Add banks and bank_rates tables`
+- [ ] **11.6 Xizmat:** `service.py` (kesh, lock, xato pauzasi, eskirganlik, eng yaxshi kurs)
+      va `python -m bot.services.banks` bilan botsiz sinash; `test_bank_service.py`.
+      Commit: `Add bank rates service`
+- [ ] **11.7 Bot:** 4 tildagi matnlar, menyu tugmasi, inline valyuta tugmalari,
+      `handlers/banks.py`, `main.py` ga ulash, `help` va `start` matnlari; handler testlari.
+      Commit: `Add banks menu`
+- [ ] **11.8 Yakun:** foydalanuvchi botni ishga tushirib tekshiradi; README (3 tilda):
+      yangi imkoniyat va manbalar (bank.uz havolasi bilan); badge'dagi test soni;
+      GitHub'ga yuklash (foydalanuvchi bilan). Commit: `Document bank rates`
+
+**Ma'lum cheklovlar:**
+- Poytaxt kursi har kuni ~09:00 da e'lon qilinadi. Dam olish kunlari u 24 soatdan oshib,
+  ⚠️ bilan chiqishi mumkin. Bu to'g'ri xatti-harakat: foydalanuvchi kurs qachongi ekanini ko'radi.
+- bank.uz dizayni o'zgarsa, `BankUzProvider` `error` qaytaradi (bot buzilmaydi, logda
+  `WARNING` bo'ladi). Bunda fixture yangilanadi va parser tuzatiladi.
 
 ---
 
@@ -585,12 +987,11 @@ Manbalar: [bank.uz/currency](https://bank.uz/currency), [bank.uz/terms](https://
 
 **Tugadi:** v1.0 (1–7-bosqichlar), v1.1 (8-bosqich: 4 tilli bot),
 10-bosqich (loglar) — hammasi GitHub'da. Testlar: **420 passed**.
-11-bosqich (bank kurslari): 11.0 manbalarni o'rganish tugadi (kod yozilmagan).
+11-bosqich (bank kurslari): 11.0 tadqiqot va 11.1 reja tugadi (kod yozilmagan).
 
-**Keyingi qadam:** foydalanuvchi 11.0 oxiridagi 4 ta savolga javob beradi, so'ng
-11.1 rejasi tuziladi. Bazada joy tayyor: `banks`, `bank_rates` keyingi
-migratsiya bo'ladi (`database.py` izohida ular 3-raqamda, `alerts` hali yo'q, shuning
-uchun raqam 11.1 da aniqlanadi).
+**Keyingi qadam:** 11.2 — `bot/services/banks/base.py` va `sources.py` (reja: "11.1 Reja"
+bo'limi). Bank jadvallari 2-migratsiya bo'ladi, `alerts` 3-migratsiyaga o'tadi.
+AllRatesToday'dan voz kechilgan, `.env` da uning kaliti yo'q.
 
 **Tekshirilgan masala:** `uz_cyrl.toml` tuzatishlari bajarilgan va tasdiqlangan:
 - `[format] months` = `январь февраль ... декабрь` (`ь` bilan) — 101-qator;
